@@ -3,6 +3,8 @@ import { Head, Link, useForm } from '@inertiajs/vue3'
 import { ArrowLeft, Pencil } from '@lucide/vue'
 import { computed, ref, useTemplateRef } from 'vue'
 import AdminLayout from '../../components/AdminLayout.vue'
+import CategoryAttributes from '../../components/admin/CategoryAttributes.vue'
+import type { Configuration } from '../../attributes'
 import ImpactDialog from '../../components/admin/ImpactDialog.vue'
 import { useAdmin } from '../../admin'
 import { useDirectory, type Directory, type Entry, type Texts } from '../../directory'
@@ -10,6 +12,7 @@ import { languages, useStoreText, type Locale } from '../../i18n'
 
 const props = defineProps<{
     directory: Directory, entry: Entry | null, readonly: boolean, canChangeStatus: boolean, canMove: boolean,
+    notice?: string, manage: boolean, specifications?: Configuration,
     parents: { id: number, label: string }[], images: string[], highlights: string[],
 }>()
 const { t } = useStoreText()
@@ -78,7 +81,10 @@ function save(token?: string) {
                 <h1>{{ title }}</h1>
                 <Link v-if="readonly && entry" class="primary" :href="url('/' + entry.id + '/edit')"><Pencil :size="16" />{{ t('edit') }}</Link>
             </div>
+            <p v-if="notice" role="status" class="feedback ready">{{ notice }}</p>
+            <p v-if="$page.props.errors.impact" role="alert" class="feedback blocked">{{ $page.props.errors.impact }}</p>
             <section v-if="entry && readonly" class="sheet details">
+                <div v-if="specifications"><a class="accent" href="#attributes">{{ t('attributeList') }} · {{ specifications.linked.length }}</a></div>
                 <div><span>{{ t('state') }}</span><strong :class="entry.active ? 'ready' : 'archived'">{{ t(entry.active ? 'active' : 'inactive') }}</strong></div>
                 <div v-if="category"><span>{{ t('effective') }}</span>{{ t(entry.effective ? 'active' : entry.active ? 'inherited' : 'inactive') }}</div>
                 <div><span>{{ t('products') }}</span>
@@ -173,7 +179,8 @@ function save(token?: string) {
                     <button class="primary" :disabled="form.processing">{{ t(moving ? 'previewImpact' : 'save') }}</button>
                 </div>
             </form>
-            <ImpactDialog ref="dialog" @move="save" />
+            <CategoryAttributes v-if="entry && specifications" :category="entry.id" :config="specifications" :manage="manage" />
+            <ImpactDialog v-else ref="dialog" @move="save" />
         </div>
     </AdminLayout>
 </template>
