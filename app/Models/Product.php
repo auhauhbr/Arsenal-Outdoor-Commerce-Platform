@@ -38,23 +38,41 @@ class Product extends Model
         return $this->hasMany(ProductAttributeValue::class);
     }
 
+    public const PUBLICATION_DUE = "products.status = 'published' AND products.published_at <= ?";
+
+    public const MISSING_ATTRIBUTES = <<<'SQL'
+        FROM category_attributes ca
+        WHERE ca.category_id = products.category_id AND ca.required
+        AND NOT EXISTS (SELECT 1 FROM product_attribute_values v
+            WHERE v.product_id = products.id AND v.attribute_id = ca.attribute_id)
+        SQL;
+
+    /** Each condition must hold before publishing, regardless of the current status. */
+    public static function publicationRequirements(): array
+    {
+        $categories = Category::active()->select('categories.id')->toSql();
+
+        return [
+            'image' => 'EXISTS (SELECT 1 FROM product_images WHERE product_id = products.id)',
+            'brand' => 'EXISTS (SELECT 1 FROM brands WHERE id = products.brand_id AND active)',
+            'category' => "products.category_id IN ($categories)",
+            'english_name' => "coalesce(length(trim(products.name->>'en')), 0) > 0 AND jsonb_typeof(products.name->'en') = 'string'",
+            'attributes' => 'NOT EXISTS (SELECT 1 '.self::MISSING_ATTRIBUTES.')',
+        ];
+    }
+
     public function scopeReady(Builder $query): Builder
     {
-        return $query->whereHas('images')
-            ->whereHas('brand', fn ($q) => $q->where('active', true))
-            ->whereHas('category', fn ($q) => $q->active())
-            ->whereRaw("coalesce(length(trim(products.name->>'en')),0) > 0")
-            ->whereRaw('NOT EXISTS (
-                SELECT 1 FROM category_attributes ca
-                WHERE ca.category_id = products.category_id AND ca.required
-                AND NOT EXISTS (SELECT 1 FROM product_attribute_values v
-                    WHERE v.product_id = products.id AND v.attribute_id = ca.attribute_id)
-            )');
+        foreach (self::publicationRequirements() as $condition) {
+            $query->whereRaw($condition);
+        }
+
+        return $query;
     }
 
     public function scopeVisible(Builder $query): Builder
     {
-        return $query->ready()->where('status', 'published')->where('published_at', '<=', now());
+        return $query->ready()->whereRaw(self::PUBLICATION_DUE, [now()]);
     }
 
     public function publish(): void
