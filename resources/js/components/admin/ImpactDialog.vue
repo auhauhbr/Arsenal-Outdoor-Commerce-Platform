@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { useAttributes, type Change, type AttributeImpact } from '../../attributes'
 import { router } from '@inertiajs/vue3'
 import { X } from '@lucide/vue'
-import { ref, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { useDirectory, type Entry, type Impact, type Operation } from '../../directory'
 import { useStoreText } from '../../i18n'
 
@@ -9,38 +10,60 @@ const emit = defineEmits<{ move: [token: string] }>()
 const { base, category, url } = useDirectory()
 const { t } = useStoreText()
 const dialog = useTemplateRef('dialog')
+const { endpoint } = useAttributes()
+const change = ref<{ id: number, label: string, data: Change, query: string }>()
+const assessment = ref<AttributeImpact>()
 const entry = ref<Entry>()
 const operation = ref<Operation>('delete')
 const impact = ref<Impact>()
+const summary = computed(() => assessment.value ?? impact.value)
 const error = ref('')
 const busy = ref(false)
 const nextParent = ref<number | null>(null)
 const parentLabel = ref('')
 let sequence = 0
 
-async function open(item: Entry, action: Operation, parent: number | null = null, label = '', warning = '') {
+async function preview(path: string, params: URLSearchParams, warning: string) {
     const visit = ++sequence
-    entry.value = item
-    operation.value = action
-    nextParent.value = parent
-    parentLabel.value = label
+    assessment.value = undefined
     impact.value = undefined
     error.value = warning
     busy.value = false
     dialog.value?.showModal()
-    const params = new URLSearchParams({ operation: action })
-    if (action === 'move') params.set('parent_id', parent?.toString() ?? '')
     try {
-        const response = await fetch(base.value + '/' + item.id + '/impact?' + params, {
+        const response = await fetch(path + '/impact?' + params, {
             headers: { Accept: 'application/json' }, cache: 'no-store',
         })
-        const data = await response.json()
+        const result = await response.json()
         if (visit !== sequence) return
-        if (!response.ok) error.value = data.errors?.parent_id?.[0] ?? t('failedImpact')
-        else impact.value = data
+        if (!response.ok) {
+            error.value = result.errors?.impact?.[0] ?? result.errors?.unit?.[0] ?? result.errors?.parent_id?.[0] ?? t('failedImpact')
+        } else if (change.value) assessment.value = result
+        else impact.value = result
     } catch {
         if (visit === sequence) error.value = t('failedImpact')
     }
+}
+
+function openAttribute(id: number, label: string, data: Change, query = '', warning = '') {
+    change.value = { id, label, data, query }
+    entry.value = undefined
+    const params = new URLSearchParams()
+    for (const [key, value] of Object.entries(data)) {
+        params.set(key, typeof value === 'boolean' ? String(Number(value)) : String(value))
+    }
+    preview(endpoint(id), params, warning)
+}
+
+function open(item: Entry, action: Operation, parent: number | null = null, label = '', warning = '') {
+    change.value = undefined
+    entry.value = item
+    operation.value = action
+    nextParent.value = parent
+    parentLabel.value = label
+    const params = new URLSearchParams({ operation: action })
+    if (action === 'move') params.set('parent_id', parent?.toString() ?? '')
+    preview(base.value + '/' + item.id, params, warning)
 }
 
 function refresh(message: string) {
@@ -53,7 +76,19 @@ function close() {
 }
 
 function confirm() {
-    if (busy.value || !entry.value || !impact.value) return
+    if (busy.value) return
+    if (change.value && assessment.value && !assessment.value.blocked) {
+        const { id, data, label, query } = change.value
+        busy.value = true
+        router.patch(endpoint(id) + '/changes' + query, { ...data, token: assessment.value.token }, {
+            preserveScroll: true,
+            onSuccess: close,
+            onError: errors => { openAttribute(id, label, data, query, errors.impact || t('failedImpact')) },
+            onFinish: () => { busy.value = false },
+        })
+        return
+    }
+    if (!entry.value || !impact.value) return
     busy.value = true
     const token = impact.value.token
     if (operation.value === 'move') return emit('move', token)
@@ -67,7 +102,7 @@ function confirm() {
         onFinish: () => { busy.value = false },
     })
 }
-defineExpose({ open, refresh, close })
+defineExpose({ openAttribute, open, refresh, close })
 </script>
 
 <template>
@@ -76,31 +111,50 @@ defineExpose({ open, refresh, close })
             <h2 id="impact-title">{{ t('previewImpact') }}</h2>
             <button class="icon" :disabled="busy" :aria-label="t('close')" @click="close"><X :size="18" /></button>
         </header>
-        <p><strong>{{ t(operation) }}</strong> · {{ entry?.label }}</p>
-        <p v-if="operation === 'move'">{{ t('parent') }} · {{ parentLabel }}</p>
-        <p v-if="error" role="alert" class="attention">{{ error }}</p>
-        <template v-if="impact">
-            <dl>
-                <dt>{{ t('direct') }}</dt><dd>{{ impact.direct }}</dd>
-                <template v-if="category">
-                    <dt>{{ t('indirect') }}</dt><dd>{{ impact.indirect }}</dd>
-                    <dt>{{ t('descendants') }}</dt><dd>{{ impact.descendants }}</dd>
-                    <dt>{{ t('changed') }}</dt><dd>{{ impact.changed }}</dd>
-                    <template v-if="operation === 'delete'">
-                        <dt>{{ t('attributesLinked') }}</dt><dd>{{ impact.attributes }}</dd>
-                    </template>
-                </template>
-                <dt>{{ t('visibleCount') }}</dt><dd>{{ impact.visible }}</dd>
-                <dt>{{ t('lost') }}</dt><dd class="blocked">{{ impact.lost }}</dd>
-                <dt>{{ t('gained') }}</dt><dd class="ready">{{ impact.gained }}</dd>
-            </dl>
-            <p v-if="operation === 'delete'" class="blocked">{{ t(impact.deletable ? 'deleteWarning' : 'deleteBlocked') }}</p>
-            <p v-if="category && !impact.effective && ['move','activate'].includes(operation)" class="attention">{{ t('stillHidden') }}</p>
+        <p v-if="change"><strong>{{ t(change.data.operation) }}</strong> · {{ change.label }}</p>
+        <template v-else>
+            <p><strong>{{ t(operation) }}</strong> · {{ entry?.label }}</p>
+            <p v-if="operation === 'move'">{{ t('parent') }} · {{ parentLabel }}</p>
         </template>
+        <p v-if="error" role="alert" class="attention">{{ error }}</p>
+        <dl v-if="summary">
+            <dt>{{ t('direct') }}</dt><dd>{{ summary.direct }}</dd>
+            <template v-if="assessment && change">
+                <dt>{{ t('categories') }}</dt><dd>{{ assessment.categories }}</dd>
+                <dt>{{ t('filled') }}</dt><dd>{{ assessment.filled }}</dd>
+                <dt>{{ t('missingValue') }}</dt><dd>{{ assessment.missing }}</dd>
+                <dt>{{ t('incomplete') }}</dt><dd>{{ assessment.incomplete }}</dd>
+                <template v-if="change.data.field === 'filterable'">
+                    <dt>{{ t('filterProducts') }}</dt><dd>{{ assessment.filter_products }}</dd>
+                </template>
+                <template v-if="change.data.operation === 'removeOption'">
+                    <dt>{{ t('optionUses') }}</dt><dd>{{ assessment.uses }}</dd>
+                </template>
+                <template v-if="assessment.options && ['structure','deleteAttribute'].includes(change.data.operation)">
+                    <dt>{{ t('options') }}</dt><dd>{{ assessment.options }}</dd>
+                </template>
+            </template>
+            <template v-if="impact && category">
+                <dt>{{ t('indirect') }}</dt><dd>{{ impact.indirect }}</dd>
+                <dt>{{ t('descendants') }}</dt><dd>{{ impact.descendants }}</dd>
+                <dt>{{ t('changed') }}</dt><dd>{{ impact.changed }}</dd>
+                <template v-if="operation === 'delete'">
+                    <dt>{{ t('attributesLinked') }}</dt><dd>{{ impact.attributes }}</dd>
+                </template>
+            </template>
+            <dt>{{ t('visibleCount') }}</dt><dd>{{ summary.visible }}</dd>
+            <dt>{{ t('lost') }}</dt><dd class="blocked">{{ summary.lost }}</dd>
+            <dt>{{ t('gained') }}</dt><dd class="ready">{{ summary.gained }}</dd>
+        </dl>
         <p v-else-if="!error" role="status">{{ t('loadingImpact') }}</p>
+        <p v-if="assessment?.blocked" class="blocked">{{ assessment.blocked }}</p>
+        <p v-else-if="assessment && change && ['deleteAttribute','removeOption'].includes(change.data.operation)" class="blocked">{{ t('deleteWarning') }}</p>
+        <p v-if="impact && operation === 'delete'" class="blocked">{{ t(impact.deletable ? 'deleteWarning' : 'deleteBlocked') }}</p>
+        <p v-if="impact && category && !impact.effective && ['move','activate'].includes(operation)" class="attention">{{ t('stillHidden') }}</p>
         <div class="dialog-actions">
             <button :disabled="busy" @click="close">{{ t('cancel') }}</button>
-            <template v-if="impact && entry">
+            <button v-if="change && assessment && !assessment.blocked" class="primary" :disabled="busy" @click="confirm">{{ t('confirm') }}</button>
+            <template v-else-if="!change && impact && entry">
                 <button v-if="operation !== 'delete' || impact.deletable" class="primary" :disabled="busy" @click="confirm">{{ t('confirm') }}</button>
                 <button v-else-if="entry.active" class="primary" @click="open(entry, 'deactivate')">{{ t('deactivate') }}</button>
             </template>
