@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
-import { ChevronLeft, ChevronRight, Search } from '@lucide/vue'
+import { Search } from '@lucide/vue'
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { issues, qualities, statuses, useAdmin, type Diagnosis, type Groups, type Health, type Selection } from '../../admin'
 import AdminLayout from '../../components/AdminLayout.vue'
 import HealthSummary from '../../components/admin/HealthSummary.vue'
+import Pagination from '../../components/admin/Pagination.vue'
 import ProductTable from '../../components/admin/ProductTable.vue'
 import { languages, useStoreText } from '../../i18n'
 
@@ -103,15 +104,7 @@ function pageUrl(value: number) {
                 </div>
                 <ProductTable v-if="products.items.length" :key="page.url" :items="products.items" diagnostic :selected="selection.product" />
                 <p v-else class="message">{{ t('noMatches') }}</p>
-                <nav v-if="products.last > 1" :aria-label="t('pages')">
-                    <Link v-if="products.current > 1" class="icon" :href="pageUrl(products.current - 1)" :aria-label="t('previousPage')">
-                        <ChevronLeft :size="18" />
-                    </Link>
-                    {{ t('page') }} {{ number.format(products.current) }} / {{ number.format(products.last) }}
-                    <Link v-if="products.current < products.last" class="icon" :href="pageUrl(products.current + 1)" :aria-label="t('nextPage')">
-                        <ChevronRight :size="18" />
-                    </Link>
-                </nav>
+                <Pagination :current="products.current" :last="products.last" :page-url="pageUrl" />
             </section>
             <div class="pair">
                 <section v-for="group in directories" :key="group.title" class="sheet">
@@ -138,8 +131,6 @@ input, select { display: block; width: 100%; height: 40px; background: var(--bac
 .filter-actions a:hover { color: var(--action); }
 .result-count { display: flex; gap: 16px; border-top: var(--line); font-weight: bold; }
 .result-count span { color: var(--action); }
-nav { display: flex; align-items: center; justify-content: center; gap: 16px; font-size: 14px; padding: 10px; }
-.icon { border: var(--line); }
 ul { overflow-y: auto; max-height: 230px; }
 li { padding: 9px 16px; font-size: 14px; overflow-wrap: anywhere; }
 li + li { border-top: var(--line); }
