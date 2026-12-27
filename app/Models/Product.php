@@ -81,4 +81,42 @@ class Product extends Model
             'saving' => $this->discount, 'fresh' => $this->is_new,
         ];
     }
+
+    public function details(): array
+    {
+        $locale = app()->getLocale();
+        $translate = static fn (?array $text) => $text[$locale] ?? $text['en'] ?? '';
+        $values = $this->values->keyBy('attribute_id');
+        $specifications = [];
+        foreach ($this->category->specifications as $attribute) {
+            $entry = $values->get($attribute->id);
+            if (! $entry) {
+                continue;
+            }
+            $value = match ($attribute->type) {
+                'select' => $translate($entry->option->name),
+                'boolean' => $entry->boolean_value,
+                'number' => $entry->number_value,
+                'text' => $translate($entry->text_value),
+            };
+            if ($value !== null && $value !== '') {
+                $specifications[] = [
+                    'name' => $translate($attribute->name),
+                    'type' => $attribute->type,
+                    'value' => $value,
+                    'unit' => $attribute->unit,
+                ];
+            }
+        }
+
+        return $this->card() + [
+            'sku' => $this->sku,
+            'category' => ['slug' => $this->category->slug, 'name' => $translate($this->category->name)],
+            'gallery' => $this->images->map(fn ($image) => [
+                'path' => $image->path,
+                'alt' => $translate($image->alt),
+            ]),
+            'specifications' => $specifications,
+        ];
+    }
 }
