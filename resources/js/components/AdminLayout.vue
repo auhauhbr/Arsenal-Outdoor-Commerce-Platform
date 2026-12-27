@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link, useForm, usePage } from '@inertiajs/vue3'
-import { House, LogOut, Menu, Store, X } from '@lucide/vue'
+import '../../css/admin.css'
+import { ClipboardCheck, LayoutDashboard, LogOut, Menu, Store, X } from '@lucide/vue'
 import { computed, ref, useTemplateRef } from 'vue'
 import { useStoreText, type Locale } from '../i18n'
 import LanguageSelector from './LanguageSelector.vue'
@@ -34,7 +35,10 @@ function closeMenu() {
         </header>
         <nav id="admin-nav" :aria-label="t('navigation')" :class="{ expanded }">
             <Link :href="store + '/admin'" :aria-current="page.component === 'Admin/Home' ? 'page' : undefined" @click="closeMenu">
-                <House :size="19" />{{ t('home') }}
+                <LayoutDashboard :size="19" />{{ t('dashboard') }}
+            </Link>
+            <Link :href="store + '/admin/catalog-health'" :aria-current="page.component === 'Admin/CatalogHealth' ? 'page' : undefined" @click="closeMenu">
+                <ClipboardCheck :size="19" />{{ t('catalogHealth') }}
             </Link>
             <a :href="store"><Store :size="19" />{{ t('backToStore') }}</a>
             <button :disabled="logout.processing" @click="logout.post(store + '/admin/logout')">
@@ -58,12 +62,13 @@ header .wordmark { margin-right: auto; font-size: 32px; }
 header .language { min-height: 30px; font-size: 14px; }
 header .icon { display: none; }
 nav { padding: 24px 14px; background: var(--surface); border-right: var(--line); }
-nav a, nav button { width: 100%; min-height: 46px; display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: bold; color: var(--secondary); padding-inline: 14px; }
+nav svg { flex-shrink: 0; }
+nav a, nav button { width: 100%; min-height: 46px; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: bold; color: var(--secondary); padding: 6px 12px; }
 nav [aria-current] { background: var(--background); color: var(--action); box-shadow: inset 3px 0 var(--action); }
 nav a:hover, nav button:hover { background: var(--hover); color: var(--action); }
 nav button { margin-top: 12px; padding-top: 12px; border-top: var(--line); }
-main { padding: clamp(24px, 4vw, 56px); }
-.identity { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; color: var(--secondary); overflow-wrap: anywhere; }
+main { min-width: 0; padding: clamp(18px, 2.2vw, 38px); }
+.identity { font-size: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; color: var(--secondary); overflow-wrap: anywhere; }
 strong { color: var(--text); }
 .staff-role { border: var(--line); color: var(--action); padding: 4px 10px; font: 500 14px var(--display); text-transform: uppercase; letter-spacing: .04em; }
 @media (max-width: 760px) {

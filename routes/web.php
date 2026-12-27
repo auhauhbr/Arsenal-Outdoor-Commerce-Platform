@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminHomeController;
+use App\Http\Controllers\Admin\CatalogHealthController;
 use App\Http\Controllers\Admin\SessionController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\HomeController;
@@ -29,6 +30,7 @@ Route::prefix('{language}')->middleware(SetLocale::class)->group(function () {
 
         Route::middleware(AdminAccess::class)->group(function () {
             Route::get('/', AdminHomeController::class)->name('home');
+            Route::get('catalog-health', CatalogHealthController::class)->name('catalog-health');
             Route::post('logout', [SessionController::class, 'destroy'])->name('logout');
         });
     });
