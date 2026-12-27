@@ -50,5 +50,27 @@ h2 { font-size: clamp(25px, 2.15vw, 32px); }
 .skip { position: absolute; left: -999px; }
 .skip:focus { top: 8px; left: 12px; background: var(--header); padding: 8px; z-index: 10; }
 
+.utility { background: var(--surface); font-size: 13px; border-bottom: var(--line); }
+.utility .wrap { gap: 22px; min-height: 33px; }
+.utility button:hover, .actions button:hover, footer :is(a,button):hover, .language:hover, .heritage button:hover { color: var(--action); }
+.language { position: relative; font-weight: bold; gap: 6px; padding: 0 2px 0 16px; border-left: var(--line); }
+.language select { position: absolute; inset: -5px 0; width: 100%; opacity: 0; }
+.masthead { position: sticky; top: 0; z-index: 5; background: var(--header); border-bottom: var(--line); }
+.main-row { display: flex; align-items: center; justify-content: space-between; gap: clamp(28px, 5.2vw, 90px); padding-block: 14px; }
+.menu-trigger { display: none; }
 .wordmark { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; font-size: 40px; color: var(--text); letter-spacing: -.035em; }
 .wordmark img { width: 1.42em; }
+.search { display: flex; flex: 1; height: var(--control); }
+.search input { min-width: 0; flex: 1; padding: 0 var(--gap); background: var(--text); color: var(--header); font-size: 16px; appearance: none; color-scheme: light; }
+.search input::placeholder { color: #585a5d; }
+.search button { width: 56px; }
+.search button, .primary { background: var(--action); color: var(--header); }
+.search button:hover, .primary:hover { background: var(--action-hover); }
+.actions { gap: 26px; font-size: 14px; font-weight: bold; }
+.actions svg { stroke-width: 1.75; }
+.actions button { min-height: var(--control); }
+.department-nav { border-top: var(--line); font-weight: 500; letter-spacing: .035em; }
+.department-nav button { padding: 11px 14px; border-bottom: 2px solid transparent; }
+.department-nav button:hover { background: var(--hover); border-color: var(--action); }
+.sale { color: var(--action); }
+
