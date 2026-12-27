@@ -50,3 +50,5 @@ h2 { font-size: clamp(25px, 2.15vw, 32px); }
 .skip { position: absolute; left: -999px; }
 .skip:focus { top: 8px; left: 12px; background: var(--header); padding: 8px; z-index: 10; }
 
+.wordmark { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; font-size: 40px; color: var(--text); letter-spacing: -.035em; }
+.wordmark img { width: 1.42em; }
