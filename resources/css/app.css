@@ -50,6 +50,11 @@ h2 { font-size: clamp(25px, 2.15vw, 32px); }
 .skip { position: absolute; left: -999px; }
 .skip:focus { top: 8px; left: 12px; background: var(--header); padding: 8px; z-index: 10; }
 
+/* Store navigation */
+.announcement { display: flex; position: relative; background: var(--red); padding: 5px 40px; min-height: 34px; font-size: 14px; font-weight: bold; color: white; }
+.announcement .icon { position: absolute; right: max(4px, (100% - var(--width)) / 2); height: 100%; }
+.announcement button:first-child:hover { text-decoration: underline; }
+.announcement :focus-visible { outline-offset: -2px; }
 .utility { background: var(--surface); font-size: 13px; border-bottom: var(--line); }
 .utility .wrap { gap: 22px; min-height: 33px; }
 .utility button:hover, .actions button:hover, footer :is(a,button):hover, .language:hover, .heritage button:hover { color: var(--action); }

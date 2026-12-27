@@ -10,6 +10,13 @@ const emit = defineEmits<{ open: [panel: Panel] }>()
 const query = defineModel<string>({ required: true })
 const page = useStore()
 const { t } = useStoreText()
+const announced = ref(!sessionStorage.getItem('announcementClosed'))
+
+function dismiss() {
+    announced.value = false
+    sessionStorage.setItem('announcementClosed', '1')
+}
+
 function changeLanguage(event: Event) {
     const locale = (event.target as HTMLSelectElement).value
     router.get(page.url.replace(/^\/[^/?]+/, '/' + locale.toLowerCase()), {}, { preserveState: true, preserveScroll: true })
@@ -18,6 +25,10 @@ function changeLanguage(event: Event) {
 
 <template>
     <a class="skip" href="#main">{{ t('skip') }}</a>
+    <div v-if="announced" class="announcement">
+        <button @click="emit('open', page.props.departments.find(item => item.slug === 'camping') ?? 'sale')">{{ t('announcement') }}</button>
+        <button :aria-label="t('close')" class="icon" @click="dismiss"><X :size="18" /></button>
+    </div>
     <div class="utility">
         <div class="wrap flex items-center">
             <span class="inline-flex items-center gap-2 mr-auto"><MapPin :size="15" />{{ t('store') }}</span>
