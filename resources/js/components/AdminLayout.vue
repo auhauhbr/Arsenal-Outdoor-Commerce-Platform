@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Link, useForm, usePage } from '@inertiajs/vue3'
 import '../../css/admin.css'
-import { ClipboardCheck, FolderTree, LayoutDashboard, LogOut, Menu, Store, Tags, X } from '@lucide/vue'
+import { ClipboardCheck, FolderTree, ListFilter, LayoutDashboard, LogOut, Menu, Store, Tags, X } from '@lucide/vue'
 import { computed, ref, useTemplateRef } from 'vue'
 import { useStoreText, type Locale } from '../i18n'
 import LanguageSelector from './LanguageSelector.vue'
@@ -46,6 +46,9 @@ function closeMenu() {
             </Link>
             <Link :href="store + '/admin/categories'" :aria-current="page.props.directory === 'categories' ? 'page' : undefined" @click="closeMenu">
                 <FolderTree :size="19" />{{ t('categories') }}
+            </Link>
+            <Link :href="store + '/admin/attributes'" :aria-current="page.props.directory === 'attributes' ? 'page' : undefined" @click="closeMenu">
+                <ListFilter :size="19" />{{ t('attributeList') }}
             </Link>
             <a :href="store"><Store :size="19" />{{ t('backToStore') }}</a>
             <button :disabled="logout.processing" @click="logout.post(store + '/admin/logout')">
