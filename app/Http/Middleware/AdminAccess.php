@@ -4,12 +4,13 @@ namespace App\Http\Middleware;
 
 use App\AdminSession;
 use Closure;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
-class AdminAccess
+class AdminAccess implements AuthenticatesRequests
 {
     public function __construct(private AdminSession $session) {}
 
