@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminHomeController;
+use App\Http\Controllers\Admin\AttributeController;
 use App\Http\Controllers\Admin\CatalogDirectoryController;
 use App\Http\Controllers\Admin\CatalogHealthController;
 use App\Http\Controllers\Admin\SessionController;
@@ -32,6 +33,19 @@ Route::prefix('{language}')->middleware(SetLocale::class)->group(function () {
         Route::middleware(AdminAccess::class)->group(function () {
             Route::get('/', AdminHomeController::class)->name('home');
             Route::get('catalog-health', CatalogHealthController::class)->name('catalog-health');
+            Route::prefix('attributes')->name('attributes.')->controller(AttributeController::class)
+                ->where(['attribute' => '[1-9][0-9]{0,17}', 'option' => '[1-9][0-9]{0,17}'])->group(function () {
+                    Route::get('/', 'index')->name('index');
+                    Route::get('create', 'form')->middleware('can:manage-attributes')->name('create');
+                    Route::post('/', 'save')->name('store');
+                    Route::get('{attribute}', 'form')->name('show');
+                    Route::get('{attribute}/edit', 'form')->name('edit');
+                    Route::put('{attribute}', 'save')->name('update');
+                    Route::post('{attribute}/options', 'save')->name('options.store');
+                    Route::put('{attribute}/options/{option}', 'save')->name('options.update');
+                    Route::get('{attribute}/impact', 'preview')->name('impact');
+                    Route::patch('{attribute}/changes', 'change')->name('change');
+                });
             foreach (['brands', 'categories'] as $directory) {
                 Route::prefix($directory)->name($directory.'.')->controller(CatalogDirectoryController::class)
                     ->where(['entry' => '[1-9][0-9]{0,17}'])->group(function () {
