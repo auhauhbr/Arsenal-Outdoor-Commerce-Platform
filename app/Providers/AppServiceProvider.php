@@ -3,14 +3,23 @@
 namespace App\Providers;
 
 use App\Enums\AdminRole;
+use App\Models\Brand;
+use App\Models\Category;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
+        Route::bind('entry', function (string $id, $route) {
+            $model = $route->named('admin.categories.*') ? Category::class : Brand::class;
+
+            return $model::findOrFail($id);
+        });
+
         Gate::define('access-admin', fn (User $user) => $user->active && $user->admin_role !== null);
 
         $adminOnly = fn (User $user) => $user->active && $user->admin_role === AdminRole::Admin;

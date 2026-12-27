@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminHomeController;
+use App\Http\Controllers\Admin\CatalogDirectoryController;
 use App\Http\Controllers\Admin\CatalogHealthController;
 use App\Http\Controllers\Admin\SessionController;
 use App\Http\Controllers\CatalogController;
@@ -31,6 +32,20 @@ Route::prefix('{language}')->middleware(SetLocale::class)->group(function () {
         Route::middleware(AdminAccess::class)->group(function () {
             Route::get('/', AdminHomeController::class)->name('home');
             Route::get('catalog-health', CatalogHealthController::class)->name('catalog-health');
+            foreach (['brands', 'categories'] as $directory) {
+                Route::prefix($directory)->name($directory.'.')->controller(CatalogDirectoryController::class)
+                    ->where(['entry' => '[1-9][0-9]{0,17}'])->group(function () {
+                        Route::get('/', 'index')->name('index');
+                        Route::get('create', 'form')->name('create');
+                        Route::post('/', 'store')->name('store');
+                        Route::get('{entry}', 'form')->name('show');
+                        Route::get('{entry}/edit', 'form')->name('edit');
+                        Route::get('{entry}/impact', 'preview')->name('impact');
+                        Route::put('{entry}', 'change')->name('update');
+                        Route::patch('{entry}/status', 'change')->name('status');
+                        Route::delete('{entry}', 'change')->name('destroy');
+                    });
+            }
             Route::post('logout', [SessionController::class, 'destroy'])->name('logout');
         });
     });
