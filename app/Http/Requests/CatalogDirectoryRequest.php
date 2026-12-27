@@ -2,9 +2,11 @@
 
 namespace App\Http\Requests;
 
+use App\Models\CatalogAttribute;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Validation\Rule;
 
 class CatalogDirectoryRequest extends FormRequest
 {
@@ -19,13 +21,25 @@ class CatalogDirectoryRequest extends FormRequest
     {
         $categories = $this->routeIs('admin.categories.*');
 
-        return [
+        $common = [
             'q' => ['nullable', 'string', 'max:100', 'not_regex:/\x00/'],
+            'direction' => ['in:asc,desc'],
+            'page' => ['integer', 'between:1,1000000'],
+        ];
+        if ($this->routeIs('admin.attributes.*')) {
+            return $common + [
+                'kind' => [Rule::in(CatalogAttribute::TYPES)],
+                'category' => ['bail', 'integer', 'min:1', 'exists:categories,id'],
+                'linked' => ['boolean'],
+                'used' => ['boolean'],
+                'sort' => ['in:name,slug,type,options,categories,products'],
+            ];
+        }
+
+        return $common + [
             'state' => [$categories ? 'in:active,inactive,inherited' : 'in:active,inactive'],
             'sort' => [$categories ? 'in:name,slug,position,products,updated' : 'in:name,slug,products,visible,updated'],
-            'direction' => ['in:asc,desc'],
             'view' => [$categories ? 'in:tree,table' : 'in:table'],
-            'page' => ['integer', 'between:1,1000000'],
         ];
     }
 
