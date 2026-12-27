@@ -28,3 +28,10 @@ export type Panel = DialogPanel | Department | 'sale' | 'search' | 'catalog'
 export function useStore() {
     return usePage<{ locale: Locale, departments: Department[], selection?: { q?: string } }>()
 }
+
+export function catalogReturn(url: string) {
+    const current = new URL(url, window.location.origin)
+    const path = current.pathname.replace(/^\/[^/]+/, '')
+    const from = path.startsWith('/catalog') ? path + current.search : current.searchParams.get('from')
+    return from && /^\/catalog(?:\/[a-z0-9-]+)?(?:\?.*)?$/.test(from) ? from : ''
+}

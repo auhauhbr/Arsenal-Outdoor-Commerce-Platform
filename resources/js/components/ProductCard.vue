@@ -1,10 +1,18 @@
 <script setup lang="ts">
-import { type Product } from '../gear'
+import { Link } from '@inertiajs/vue3'
+import { computed } from 'vue'
+import { useStore, catalogReturn, type Product } from '../gear'
 import { useStoreText } from '../i18n'
 
 const props = defineProps<{ item: Product, preview?: boolean }>()
 defineEmits<{ view: [item: Product] }>()
 const { t, price } = useStoreText()
+const page = useStore()
+const href = computed(() => {
+    const from = catalogReturn(page.url)
+    return '/' + page.props.locale.toLowerCase() + '/products/' + props.item.id
+        + (from ? '?from=' + encodeURIComponent(from) : '')
+})
 </script>
 
 <template>
@@ -16,7 +24,7 @@ const { t, price } = useStoreText()
         </div>
         <div class="product-info">
             <span class="brand">{{ item.brand }}</span>
-            <h3>{{ item.name }}</h3>
+            <h3><Link class="product-link" :href="href">{{ item.name }}</Link></h3>
             <p v-if="preview">{{ item.description }}</p>
             <div v-if="item.amount !== null && item.cents !== null" class="price">
                 <strong>{{ price(item.amount) }}</strong>
@@ -25,6 +33,7 @@ const { t, price } = useStoreText()
             <button v-if="!preview" class="quick" :aria-label="t('view') + ' — ' + item.name" @click="$emit('view', item)">
                 {{ t('view') }}
             </button>
+            <Link v-else class="quick" :href="href">{{ t('details') }}</Link>
         </div>
     </article>
 </template>
