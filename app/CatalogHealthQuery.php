@@ -17,6 +17,27 @@ class CatalogHealthQuery
 
     private const PAGE_SIZE = 15;
 
+    public function dashboard(): array
+    {
+        $report = $this->report([], 8);
+        $coverage = [];
+        $expected = 2 * $report->total;
+        foreach (SetLocale::LOCALES as $key => $locale) {
+            $complete = $report->{$key};
+            $coverage[] = [
+                'locale' => $locale, 'complete' => $complete, 'expected' => $expected,
+                'percent' => $expected ? round(100 * $complete / $expected, 1) : 0,
+            ];
+        }
+
+        return [
+            'overview' => array_intersect_key((array) $report, array_flip(['total', 'published', 'draft', 'archived'])),
+            'health' => $this->summary($report),
+            'coverage' => $coverage,
+            'recent' => $this->products($report, false),
+        ] + $this->groups();
+    }
+
     public function page(array $selection): array
     {
         $report = $this->report($selection, self::PAGE_SIZE);
