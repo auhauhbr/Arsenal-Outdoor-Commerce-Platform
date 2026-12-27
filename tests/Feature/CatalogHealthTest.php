@@ -84,8 +84,8 @@ it('counts distinct affected products and explains every required attribute and 
     );
     $boot->values()->delete();
     $boot->images()->delete();
-    $boot->brand->update(['active' => false]);
-    $boot->category->update(['parent_id' => Category::factory()->create(['active' => false])->id]);
+    $boot->brand->forceFill(['active' => false])->save();
+    $boot->category->forceFill(['parent_id' => Category::factory()->create(['active' => false])->id])->save();
     $boot->update(['description' => [], 'name' => ['en' => 'Boots']]);
 
     $this->actingAs(staffMember(), 'admin');

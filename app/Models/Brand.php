@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Brand extends Model
 {
-    protected $guarded = ['id'];
+    protected $fillable = ['name'];
 
     use HasFactory;
 

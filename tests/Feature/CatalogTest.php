@@ -22,7 +22,7 @@ it('preserves the approved home shelves and localized card data', function () {
 it('never exposes hidden products through lists, search, facets or shelves', function (string $reason) {
     $product = Product::whereSlug('pack')->firstOrFail();
     match ($reason) {
-        'inactive' => $product->brand->update(['active' => false]),
+        'inactive' => $product->brand->forceFill(['active' => false])->save(),
         'scheduled' => $product->update(['published_at' => now()->addDay()]),
         default => $product->update(['status' => $reason]),
     };
@@ -108,7 +108,7 @@ it('distinguishes active empty departments from inactive and unknown slugs', fun
     $category = Category::factory()->create(['slug' => 'empty']);
     $this->get('/en/catalog/empty')->assertInertia(fn (Assert $page) => $page
         ->where('products.total', 0)->where('selection.filters.category.0', 'empty'));
-    $category->update(['active' => false]);
+    $category->forceFill(['active' => false])->save();
     $this->get('/en/catalog/empty')->assertNotFound();
     $this->get('/en/catalog/unknown')->assertNotFound();
 });

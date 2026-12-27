@@ -39,9 +39,9 @@ it('prevents indirect category cycles and hides inactive branches', function () 
     $parent = Category::factory()->create();
     $child = Category::factory()->for($parent, 'parent')->create();
     $leaf = Category::whereSlug('clothing')->firstOrFail();
-    $leaf->update(['parent_id' => $child->id]);
-    expect(fn () => $parent->update(['parent_id' => $leaf->id]))->toThrow(ValidationException::class);
-    $parent->refresh()->update(['active' => false]);
+    $leaf->forceFill(['parent_id' => $child->id])->save();
+    expect(fn () => $parent->forceFill(['parent_id' => $leaf->id])->save())->toThrow(ValidationException::class);
+    $parent->refresh()->forceFill(['active' => false])->save();
     expect(Product::visible()->count())->toBe(9);
 });
 
