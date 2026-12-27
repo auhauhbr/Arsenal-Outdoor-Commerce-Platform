@@ -3,15 +3,18 @@
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProductController;
+use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\Storefront;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'redirect']);
-Route::pattern('language', implode('|', array_keys(Storefront::LOCALES)));
-Route::prefix('{language}')
-    ->middleware(Storefront::class)->group(function () {
+Route::pattern('language', implode('|', array_keys(SetLocale::LOCALES)));
+
+Route::prefix('{language}')->middleware(SetLocale::class)->group(function () {
+    Route::middleware(Storefront::class)->group(function () {
         Route::get('/', [HomeController::class, 'show'])->name('home');
         Route::get('/products/{slug}', ProductController::class)->name('products.show');
         Route::get('/catalog/{category?}', CatalogController::class)
             ->where('category', '[a-z0-9-]+')->name('catalog');
     });
+});

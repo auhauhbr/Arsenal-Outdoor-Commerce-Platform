@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Middleware\Storefront;
+use App\Http\Middleware\SetLocale;
 use App\Models\Product;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,7 +15,7 @@ class HomeController extends Controller
     {
         $language = $request->cookie('language', 'en');
 
-        return to_route('home', isset(Storefront::LOCALES[$language]) ? $language : 'en');
+        return to_route('home', isset(SetLocale::LOCALES[$language]) ? $language : 'en');
     }
 
     public function show(): Response
