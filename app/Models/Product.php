@@ -37,4 +37,33 @@ class Product extends Model
     {
         return $this->hasMany(ProductAttributeValue::class);
     }
+
+    public function scopeReady(Builder $query): Builder
+    {
+        return $query->whereHas('images')
+            ->whereHas('brand', fn ($q) => $q->where('active', true))
+            ->whereHas('category', fn ($q) => $q->active())
+            ->whereRaw("coalesce(length(trim(products.name->>'en')),0) > 0")
+            ->whereRaw('NOT EXISTS (
+                SELECT 1 FROM category_attributes ca
+                WHERE ca.category_id = products.category_id AND ca.required
+                AND NOT EXISTS (SELECT 1 FROM product_attribute_values v
+                    WHERE v.product_id = products.id AND v.attribute_id = ca.attribute_id)
+            )');
+    }
+
+    public function scopeVisible(Builder $query): Builder
+    {
+        return $query->ready()->where('status', 'published')->where('published_at', '<=', now());
+    }
+
+    public function publish(): void
+    {
+        DB::transaction(function () {
+            if (! static::ready()->whereKey($this->id)->lockForUpdate()->first()) {
+                throw ValidationException::withMessages(['product' => ['The product is incomplete or inactive.']]);
+            }
+            $this->update(['published_at' => now(), 'status' => 'published']);
+        });
+    }
 }
