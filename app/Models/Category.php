@@ -89,7 +89,7 @@ class Category extends Model
     public function specifications(): BelongsToMany
     {
         return $this->belongsToMany(CatalogAttribute::class, 'category_attributes', 'category_id', 'attribute_id')
-            ->withPivot(['required', 'filterable', 'comparable', 'position'])->orderByPivot('position');
+            ->withPivot(['required', 'filterable', 'comparable', 'position'])->orderByPivot('position')->orderBy('attributes.id');
     }
 
     public static function navigation(): array
