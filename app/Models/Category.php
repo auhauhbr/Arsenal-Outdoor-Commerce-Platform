@@ -19,25 +19,56 @@ class Category extends Model
 
     protected $casts = ['name' => 'array', 'description' => 'array', 'active' => 'boolean'];
 
+    public const DEFAULT_IMAGE = '/mark.svg';
+
+    public static function images(): array
+    {
+        return [self::DEFAULT_IMAGE, ...array_map(
+            fn ($path) => '/images/departments/'.basename($path),
+            glob(public_path('images/departments/*.webp'))
+        )];
+    }
+
+    public static function highlights(): array
+    {
+        return ['/images/camping.webp', '/images/fishing.webp', '/images/footwear.webp'];
+    }
+
     protected static function booted(): void
     {
         static::saving(function (Category $category) {
-            if ($category->exists && $category->isDirty('parent_id') && $category->parent_id &&
-                DB::selectOne('WITH RECURSIVE ancestors AS (
-                    SELECT id, parent_id FROM categories WHERE id = ?
-                    UNION SELECT c.id,c.parent_id FROM categories c JOIN ancestors a ON c.id=a.parent_id
-                ) SELECT 1 FROM ancestors WHERE id = ?', [$category->parent_id, $category->id])) {
-                throw ValidationException::withMessages(['parent_id' => ['A category cannot descend from itself.']]);
+            if ($category->isDirty('parent_id')) {
+                $category->assertParent($category->parent_id);
             }
         });
     }
 
-    public function scopeActive(Builder $query): Builder
+    public function assertParent(?int $parent): void
     {
-        return $query->whereRaw('categories.id IN (WITH RECURSIVE tree AS (
+        if ($parent === null) {
+            return;
+        }
+
+        $ancestors = DB::selectOne('WITH RECURSIVE ancestors AS (
+            SELECT id, parent_id FROM categories WHERE id = ?
+            UNION SELECT c.id, c.parent_id FROM categories c JOIN ancestors a ON c.id = a.parent_id
+        ) SELECT count(*) AS total, bool_or(id = ?::bigint) AS cycle FROM ancestors', [$parent, $this->id]);
+        if (! $ancestors->total || $ancestors->cycle) {
+            throw ValidationException::withMessages(['parent_id' => __('directory.invalid_parent')]);
+        }
+    }
+
+    public static function activeIds(): string
+    {
+        return 'WITH RECURSIVE tree AS (
             SELECT id FROM categories WHERE active AND parent_id IS NULL
             UNION ALL SELECT c.id FROM categories c JOIN tree t ON t.id = c.parent_id WHERE c.active
-        ) SELECT id FROM tree)');
+        ) SELECT id FROM tree';
+    }
+
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->whereRaw('categories.id IN ('.self::activeIds().')');
     }
 
     public function parent(): BelongsTo
