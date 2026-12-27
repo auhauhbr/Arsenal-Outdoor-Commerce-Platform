@@ -4,6 +4,16 @@ export const languages = { en: 'English', es: 'Español', 'pt-BR': 'Português b
 export type Locale = keyof typeof languages
 
 const copy = {
+    details: ['Product details', 'Detalles del producto', 'Detalhes do produto'],
+    description: ['Description', 'Descripción', 'Descrição'],
+    specifications: ['Specifications', 'Especificaciones', 'Especificações'],
+    related: ['Related gear', 'Productos relacionados', 'Produtos relacionados'],
+    more: ['Show more', 'Ver más', 'Mostrar mais'],
+    less: ['Show less', 'Ver menos', 'Mostrar menos'],
+    zoom: ['Enlarge image', 'Ampliar imagen', 'Ampliar imagem'],
+    previousImage: ['Previous image', 'Imagen anterior', 'Imagem anterior'],
+    nextImage: ['Next image', 'Imagen siguiente', 'Próxima imagem'],
+    sku: ['SKU', 'SKU', 'SKU'],
     title: ['Outdoor Gear & Apparel', 'Equipo y ropa de aventura', 'Equipamentos e roupas para aventura'],
     skip: ['Skip to content', 'Ir al contenido', 'Ir para o conteúdo'],
     close: ['Close', 'Cerrar', 'Fechar'],

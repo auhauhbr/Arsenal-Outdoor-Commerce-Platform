@@ -321,3 +321,52 @@ dialog::backdrop { background: #000b; }
     .pagination button { width: 34px; padding: 4px; }
 }
 
+/* Product detail */
+.product .quick { position: relative; display: grid; place-items: center; }
+.product-link:hover { text-decoration: underline; }
+.detail { overflow-wrap: anywhere; }
+.detail .crumbs { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.detail-top { display: grid; grid-template-columns: minmax(0, 65fr) minmax(0, 35fr); gap: var(--space); margin-top: 20px; }
+.gallery { display: flex; gap: var(--gap); min-width: 0; height: clamp(370px, 36vw, 535px); }
+.gallery img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+.main-photo, .thumbnails button, .zoom { background: var(--photo); color: var(--header); }
+.main-photo { position: relative; flex: 1; min-width: 0; padding: 24px; cursor: zoom-in; }
+.main-photo svg { position: absolute; bottom: 16px; right: 16px; }
+.thumbnails { display: flex; flex-direction: column; gap: 10px; overflow: auto; }
+.thumbnails button { flex: none; width: 78px; height: 78px; padding: 4px; border: 3px solid transparent; }
+.thumbnails [aria-pressed=true], .thumbnails button:focus-visible { border-color: var(--action); }
+.zoom { width: min(96vw, 1100px); height: 92dvh; max-height: 92dvh; padding: 16px; }
+.zoom .icon { position: absolute; right: 8px; top: 8px; background: var(--header); color: var(--text); z-index: 1; }
+.zoom img ~ button { top: 48%; }
+.zoom img + button { left: 8px; }
+.summary { padding-top: 18px; }
+.summary .brand { color: var(--action); font-size: 16px; }
+.summary h1 { font-size: clamp(30px, 2.8vw, 44px); margin: 10px 0 16px; }
+.summary p { color: var(--secondary); font-size: 14px; }
+.summary .price { align-items: center; padding-block: 18px; margin: 20px 0; border-block: var(--line); }
+.summary strong { font-size: 32px; }
+.summary .discount { padding: 3px 8px; font-weight: bold; }
+.detail section { margin-top: var(--space); border-top: var(--line); padding-top: 20px; }
+.detail h2 { margin-bottom: 16px; }
+#description { line-height: 1.6; white-space: pre-line; }
+#description.collapsed { max-height: 4lh; overflow: hidden; }
+#description + button { color: var(--action); margin-top: 10px; text-decoration: underline; }
+.detail table { width: 100%; table-layout: fixed; text-align: left; }
+.detail tr:nth-child(odd) { background: var(--surface); }
+.detail th, .detail td { padding: 12px var(--gap); border-bottom: var(--line); }
+.detail th { width: 38%; }
+.related { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: var(--gap); }
+@media (max-width: 979px) {
+    .detail-top { gap: var(--gap); }
+    .related { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 719px) {
+    .detail-top { grid-template-columns: minmax(0,1fr); }
+    .detail .crumbs { font-size: 13px; }
+    .gallery { flex-direction: column-reverse; height: auto; }
+    .main-photo { flex: none; height: min(85vw, 420px); }
+    .thumbnails { flex-direction: row; }
+    .thumbnails button { width: 60px; height: 60px; }
+    .summary { padding-top: 6px; }
+    .summary .price { margin: 12px 0; padding-block: 10px; }
+}
