@@ -86,6 +86,26 @@ h2 { font-size: clamp(25px, 2.15vw, 32px); }
 .categories span, .highlight-grid span { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 38px; letter-spacing: .02em; }
 .categories button:hover, .highlight-grid button:hover, .quick:hover { color: var(--action); border-color: var(--action); background: var(--hover); }
 
+/* Shelves */
+.shelf, .highlights, .heritage { margin-top: var(--space); }
+.section-head { display: flex; align-items: center; gap: 32px; margin-bottom: 16px; }
+.section-head::after { content: ''; height: 1px; background: var(--border); flex: 1; }
+.controls { order: 1; }
+.controls button { border: var(--line); }
+.tabs { gap: 22px; }
+.tabs button { padding: 8px 0 6px; color: var(--secondary); font-weight: bold; font-size: 15px; border-bottom: 3px solid transparent; }
+.tabs button[aria-pressed=true] { color: var(--action); border-color: var(--action); }
+.tabs button:hover { color: var(--text); }
+.track, .results {
+    --columns: 5;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: calc((100% + var(--gap)) / var(--columns) - var(--gap));
+    gap: var(--gap);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+}
 .product { background: var(--surface); border: var(--line); display: flex; flex-direction: column; scroll-snap-align: start; min-width: 0; position: relative; }
 .product-photo { background: var(--photo); position: relative; aspect-ratio: 1.23; }
 .product img { width: 100%; height: 100%; position: absolute; object-fit: contain; mix-blend-mode: multiply; padding: 10% 5% 4%; }
