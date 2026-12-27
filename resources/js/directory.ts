@@ -3,8 +3,8 @@ import { computed } from 'vue'
 import { useAdmin } from './admin'
 import type { Locale } from './i18n'
 
-export type Directory = 'brands' | 'categories'
-export type Filters = Partial<Record<'q' | 'state' | 'sort' | 'direction' | 'view' | 'page', string>>
+export type Directory = 'brands' | 'categories' | 'attributes'
+export type Filters = Partial<Record<'q' | 'state' | 'sort' | 'direction' | 'view' | 'page' | 'category' | 'kind' | 'linked' | 'used', string>>
 export type Texts = Partial<Record<Locale, string>>
 export type Entry = {
     id: number, label: string, name?: string | Texts, slug: string, active: boolean, effective: boolean,
