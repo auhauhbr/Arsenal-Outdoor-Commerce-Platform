@@ -53,7 +53,7 @@ class CatalogQuery
         $query = $this->candidates()->visible()->select('products.*')->with(['brand', 'images']);
         if ($this->filters) {
             $query->whereIn('products.id', DB::table('catalog_facets')->select('product_id')
-                ->whereRaw('jsonb_exists(?::jsonb -> facet, token)', [json_encode($this->filters)])
+                ->whereRaw('jsonb_exists(?::jsonb -> facet, token)', [json_encode((object) $this->filters)])
                 ->groupBy('product_id')->havingRaw('count(distinct facet) = ?', [count($this->filters)]));
         }
         $sort = $this->input['sort'] ?? 'featured';
