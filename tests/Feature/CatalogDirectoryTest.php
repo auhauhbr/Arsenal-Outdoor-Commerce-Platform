@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\User;
 use Database\Seeders\CatalogSeeder;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
@@ -75,6 +76,34 @@ it('supports a minimal category with a numeric slug, English fallback and defaul
         ->where('entry.label', 'Zero')->where('entry.visible_count', 0));
 });
 
+it('rechecks visibility inside a category branch and preserves its own states', function () {
+    $root = Category::factory()->create();
+    $child = Category::factory()->for($root, 'parent')->create();
+    $inactive = Category::factory()->for($child, 'parent')->create(['active' => false]);
+    $product = Product::factory()->for($root)->published()->create();
+    Product::factory()->for($child)->published()->create();
+    Product::factory()->for($child)->published()->create()->update(['published_at' => now()->addDay()]);
+    Product::factory()->for($inactive)->create();
+    $url = "/en/admin/categories/$root->id";
+    $impact = $this->getJson("$url/impact?operation=deactivate")->assertOk()->assertJson([
+        'direct' => 1, 'indirect' => 3, 'descendants' => 2, 'changed' => 1, 'visible' => 2, 'lost' => 2, 'gained' => 0,
+    ])->json();
+    $this->patch("$url/status", ['active' => false, 'token' => $impact['token']])->assertSessionHasNoErrors();
+    expect($root->refresh()->active)->toBeFalse()->and($child->refresh()->active)->toBeTrue()
+        ->and($inactive->refresh()->active)->toBeFalse()->and(Product::visible()->count())->toBe(0);
+    $this->get('/en/admin/categories?state=inherited')->assertInertia(fn ($page) => $page->where('entries.total', 1)
+        ->where('entries.items.0.id', $child->id)->where('entries.items.0.effective', false));
+    $this->get('/en/admin/categories?state=inherited&view=tree')->assertInertia(fn ($page) => $page->where('entries.total', 2));
+    $impact = $this->getJson("$url/impact?operation=activate")->assertOk()->assertJsonPath('gained', 2)->json();
+    $product->images()->delete();
+    $this->patch("$url/status", ['active' => true, 'token' => $impact['token']])->assertSessionHasErrors('impact');
+    expect($root->refresh()->active)->toBeFalse();
+    $impact = $this->getJson("$url/impact?operation=activate")->assertJsonPath('gained', 1)->json();
+    $this->patch("$url/status", ['active' => true, 'token' => $impact['token']])->assertRedirect('/en/admin/categories');
+    expect(Product::visible()->count())->toBe(1)->and(Product::whereStatus('published')->count())->toBe(3)
+        ->and($inactive->refresh()->active)->toBeFalse();
+});
+
 it('limits editors to inactive creation and ordinary edits', function (string $directory) {
     $editor = User::factory()->create(['active' => true, 'admin_role' => AdminRole::Editor]);
     $this->actingAs($editor, 'admin');
@@ -110,6 +139,79 @@ it('protects the directory from guests and deactivated staff', function () {
     $this->actingAs(User::factory()->create(['admin_role' => 'admin', 'active' => false]), 'admin')
         ->post('/en/admin/categories', categoryFields())->assertRedirect('/en/admin/login');
     $this->assertDatabaseCount('categories', 0);
+});
+
+it('rejects cycles even if an initially valid parent is concurrently moved into the branch', function () {
+    $root = Category::factory()->create();
+    $child = Category::factory()->for($root, 'parent')->create();
+    $other = Category::factory()->create();
+    $url = "/en/admin/categories/$root->id";
+    foreach ([$root, $child] as $invalid) {
+        $this->getJson("$url/impact?operation=move&parent_id=$invalid->id")
+            ->assertUnprocessable()->assertJsonValidationErrors('parent_id');
+    }
+    $token = $this->getJson("$url/impact?operation=move&parent_id=$other->id")->assertOk()->json('token');
+    $other->forceFill(['parent_id' => $child->id])->save();
+    $this->put($url, categoryFields(['parent_id' => $other->id, 'token' => $token]))->assertSessionHasErrors('parent_id');
+    expect($root->refresh()->parent_id)->toBeNull();
+});
+
+it('moves a branch only after confirmation and serializes concurrent hierarchy writers', function () {
+    $root = Category::factory()->create();
+    $child = Category::factory()->for($root, 'parent')->create();
+    $other = Category::factory()->create(['active' => false]);
+    $product = Product::factory()->for($child)->published()->create();
+    $url = "/en/admin/categories/$root->id";
+    $move = categoryFields(['parent_id' => $other->id]);
+    $this->put($url, $move)->assertSessionHasErrors('token');
+    $token = $this->getJson("$url/impact?operation=move&parent_id=$other->id")
+        ->assertOk()->assertJson(['changed' => 1, 'lost' => 1, 'effective' => false])->json('token');
+    $this->put($url, $move + compact('token'))->assertRedirect('/en/admin/categories');
+    expect($root->refresh()->parent_id)->toBe($other->id)->and($product->refresh()->status)->toBe('published')
+        ->and(Product::visible()->count())->toBe(0);
+    // The outer test transaction still owns the locks from the successful move.
+    config(['database.connections.catalog_writer' => config('database.connections.pgsql')]);
+    $writer = DB::connection('catalog_writer');
+    try {
+        expect(fn () => $writer->transaction(fn () => $writer->statement('LOCK TABLE categories IN ROW EXCLUSIVE MODE NOWAIT')))
+            ->toThrow(QueryException::class, '55P03');
+    } finally {
+        DB::purge('catalog_writer');
+    }
+    $token = $this->getJson("$url/impact?operation=move&parent_id=")->assertOk()->assertJsonPath('gained', 1)->json('token');
+    $this->put($url, categoryFields(['parent_id' => null, 'token' => $token]))->assertSessionHasNoErrors();
+    expect($root->refresh()->parent_id)->toBeNull()->and(Product::visible()->count())->toBe(1);
+});
+
+it('protects dependent products, descendants and attribute links from deletion', function () {
+    $this->seed(CatalogSeeder::class);
+    $product = Product::whereSlug('boot')->firstOrFail();
+    $parent = Category::factory()->create();
+    Category::factory()->for($parent, 'parent')->create();
+    $linked = Category::factory()->create();
+    $linked->specifications()->attach($product->category->specifications()->first()->id);
+    foreach ([$product->brand, $product->category, $parent, $linked] as $entry) {
+        $url = '/en/admin/'.$entry->getTable().'/'.$entry->id;
+        $impact = $this->getJson("$url/impact?operation=delete")->assertOk()->assertJsonPath('deletable', false)->json();
+        $this->delete($url, ['token' => $impact['token']])->assertSessionHasErrors('impact');
+        $this->assertModelExists($entry);
+    }
+    expect($linked->specifications()->count())->toBe(1);
+});
+
+it('requires new approval when an equally sized set of products changes or a dependency appears', function () {
+    $brand = Brand::factory()->create();
+    $url = "/en/admin/brands/$brand->id";
+    $delete = $this->getJson("$url/impact?operation=delete")->json('token');
+    $first = Product::factory()->for($brand)->published()->create();
+    $second = Product::factory()->for($brand)->published()->create();
+    $second->update(['status' => 'draft']);
+    $this->delete($url, ['token' => $delete])->assertSessionHasErrors('impact');
+    $token = $this->getJson("$url/impact?operation=deactivate")->assertJsonPath('lost', 1)->json('token');
+    $first->update(['status' => 'archived']);
+    $second->publish();
+    $this->patch("$url/status", ['active' => false, 'token' => $token])->assertSessionHasErrors('impact');
+    expect($brand->refresh()->active)->toBeTrue();
 });
 
 it('paginates sorted records and loads deep trees without queries per level', function () {
