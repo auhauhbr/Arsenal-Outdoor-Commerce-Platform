@@ -1,9 +1,11 @@
 import { usePage } from '@inertiajs/vue3'
+import { adminMessages } from './adminMessages'
 
 export const languages = { en: 'English', es: 'Español', 'pt-BR': 'Português brasileiro' }
 export type Locale = keyof typeof languages
 
 const copy = {
+    ...adminMessages,
     details: ['Product details', 'Detalles del producto', 'Detalhes do produto'],
     description: ['Description', 'Descripción', 'Descrição'],
     specifications: ['Specifications', 'Especificaciones', 'Especificações'],
@@ -93,7 +95,7 @@ const copy = {
     yes: ['Yes', 'Sí', 'Sim'],
     no: ['No', 'No', 'Não'],
     catalog: ["Catalog", "Catálogo", "Catálogo"],
-} as const satisfies Record<string, [string, string?, string?]>
+} as const satisfies Record<string, readonly [string, string?, string?]>
 
 export type Message = keyof typeof copy
 
