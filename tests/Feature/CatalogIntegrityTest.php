@@ -44,3 +44,48 @@ it('prevents indirect category cycles and hides inactive branches', function () 
     $parent->refresh()->update(['active' => false]);
     expect(Product::visible()->count())->toBe(9);
 });
+
+it('rejects invalid product updates', function (array $patch, string $state) {
+    expect(fn () => Product::whereSlug('boot')->update($patch))->toThrow(QueryException::class, $state);
+})->with([
+    [['sku' => 'ARS-PACK'], '23505'],
+    [['slug' => 'pack'], '23505'],
+    [['price_cents' => -1], '23514'],
+    [['price_cents' => null], '23514'],
+    [['status' => 'hidden'], '23514'],
+    [['name' => '{}'], '23514'],
+    [['category_id' => 999999], '23503'],
+]);
+
+it('rejects a duplicate image position', function () {
+    $product = Product::first();
+    expect(fn () => $product->images()->create(['position' => 0, 'path' => '/images/gear/shirt.webp', 'alt' => ['en' => 'Other']]))->toThrow(QueryException::class, '23505');
+});
+
+it('enforces attribute type, category and option consistency', function (string $invalid) {
+    $product = Product::whereSlug('boot')->first();
+    $value = $product->values()->whereHas('attribute', fn ($q) => $q->whereSlug('material'))->first();
+    $changes = match ($invalid) {
+        'option' => ['option_id' => AttributeOption::whereSlug('orange')->first()->id],
+        'category' => ['category_id' => Category::whereSlug('clothing')->first()->id],
+        'type' => ['type' => 'boolean', 'option_id' => null, 'boolean_value' => true],
+        'unconfigured' => ['attribute_id' => CatalogAttribute::whereSlug('care')->first()->id, 'option_id' => null, 'type' => 'text', 'text_value' => ['en' => 'Dry']],
+        'multiple' => ['number_value' => 42],
+        'missing' => ['option_id' => null],
+    };
+    expect(fn () => $value->update($changes))->toThrow(QueryException::class, $invalid === 'multiple' || $invalid === 'missing' ? '23514' : '23503');
+})->with(['option', 'category', 'type', 'unconfigured', 'multiple', 'missing']);
+
+it('requires an image and every mandatory attribute for publication', function () {
+    $boot = Product::whereSlug('boot')->first();
+    $boot->update(['status' => 'draft']);
+    $image = $boot->images->first();
+    $image->delete();
+    expect(fn () => $boot->publish())->toThrow(ValidationException::class);
+    $boot->images()->save($image);
+    $boot->publish();
+    expect($boot->status)->toBe('published');
+    $boot->values()->delete();
+    expect(Product::visible()->whereKey($boot)->exists())->toBeFalse();
+    expect(fn () => $boot->publish())->toThrow(ValidationException::class);
+});
