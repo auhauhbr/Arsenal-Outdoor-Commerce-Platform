@@ -66,4 +66,19 @@ class Product extends Model
             $this->update(['published_at' => now(), 'status' => 'published']);
         });
     }
+
+    public function card(): array
+    {
+        $image = $this->images->first();
+        $locale = app()->getLocale();
+
+        return [
+            'id' => $this->slug, 'name' => $this->name[$locale] ?? $this->name['en'],
+            'description' => $this->description[$locale] ?? $this->description['en'] ?? '',
+            'brand' => $this->brand->name, 'image' => $image->path,
+            'alt' => $image->alt[$locale] ?? $image->alt['en'] ?? '',
+            'cents' => $this->price_cents, 'amount' => $this->display_cents,
+            'saving' => $this->discount, 'fresh' => $this->is_new,
+        ];
+    }
 }
