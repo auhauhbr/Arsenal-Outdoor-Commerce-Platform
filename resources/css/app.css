@@ -249,3 +249,75 @@ dialog::backdrop { background: #000b; }
     .track { scroll-behavior: smooth; }
 }
 
+/* Catalog */
+.catalog .crumbs, .catalog-tools, .catalog-tools label, .pagination, .chips, .chips button,
+.filter-list label, .filter-toggle, .filter-list summary, .drawer-bottom {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.crumbs { font-size: 14px; color: var(--secondary); padding-top: 16px; }
+.crumbs a:hover, .filter-list summary:hover, .filter-list label:has(:checked), .chips button:last-child { color: var(--action); }
+.catalog h1 { font-size: clamp(32px, 3vw, 46px); text-align: center; margin: 14px 0 18px; }
+.category-description { text-align: center; color: var(--secondary); margin: -8px 0 18px; }
+.catalog .categories { margin-top: 0; }
+.categories [aria-current=true] { border-color: var(--action); color: var(--action); }
+.catalog-body { margin-top: 28px; display: grid; grid-template-columns: clamp(280px,22vw,306px) minmax(0,1fr); gap: 26px; }
+.facets h2, .catalog-tools { min-height: 56px; border-bottom: var(--line); padding-bottom: 12px; }
+.facets h2 { font-size: 25px; display: flex; align-items: center; }
+.filter-list details { border-bottom: var(--line); }
+.filter-list details[open] { padding-bottom: 12px; }
+.filter-list summary { cursor: pointer; justify-content: space-between; font: 500 18px var(--display); text-transform: uppercase; padding: 12px 0; }
+.filter-list summary::-webkit-details-marker { display: none; }
+.filter-list details[open] summary svg { transform: rotate(180deg); }
+.filter-list label { min-height: 31px; font-size: 15px; cursor: pointer; gap: 10px; }
+.filter-list label span { font-size: 14px; color: var(--secondary); }
+.filter-list input[type=checkbox] { appearance: none; width: 17px; height: 17px; border: 1px solid #8a8c8e; cursor: pointer; }
+.filter-list input:checked { background: var(--action); border-color: var(--action); }
+.filter-list input:checked::before { content: ''; display: block; width: 6px; height: 11px; transform: translate(5px,1px) rotate(45deg); border: solid var(--header); border-width: 0 2px 2px 0; }
+.range { display: flex; gap: 6px; }
+.range input, .catalog-tools select, .filter-toggle, .pagination button, .chips button {
+    background: var(--surface);
+    border: var(--line);
+    min-height: 38px;
+    padding: 6px 10px;
+    font-size: 14px;
+    color: var(--text);
+}
+.range input { min-width: 0; width: 100%; padding-inline: 6px; }
+.range input::placeholder { color: var(--secondary); }
+.range .primary, .drawer-bottom .primary { padding: 8px 12px; margin: 0; font-size: 15px; }
+.catalog-tools { gap: var(--gap); flex-wrap: wrap; font-size: 14px; }
+.catalog-tools strong { font-size: 17px; margin-right: auto; }
+.catalog-tools label { color: var(--secondary); }
+.catalog-tools select { padding-right: 16px; }
+.chips { padding-top: 14px; flex-wrap: wrap; }
+.chips button { overflow-wrap: anywhere; max-width: 100%; }
+.chips button:last-child { background: none; border: none; text-decoration: underline; }
+.chips button:hover, .filter-toggle:hover, .pagination button:enabled:hover { border-color: var(--action); }
+.catalog-grid { display: grid; gap: var(--gap); grid-template-columns: repeat(3, minmax(0,1fr)); margin-top: var(--gap); }
+.catalog-grid .product { scroll-snap-align: none; }
+.pagination { justify-content: center; padding-top: 24px; }
+.pagination button { display: grid; place-items: center; width: 38px; }
+.pagination [aria-current=page] { background: var(--action); color: var(--header); font-weight: bold; }
+.empty { text-align: center; padding: var(--space) var(--gap); }
+.drawer { width: min(380px, 94vw); margin: 0; max-height: 100dvh; height: 100dvh; }
+.drawer .filter-list { padding: 0 16px; }
+.drawer-bottom { position: sticky; bottom: 0; padding: 14px; background: var(--surface); justify-content: space-between; font-size: 14px; }
+@media (max-width: 979px) {
+    .catalog-body { display: block; }
+    .catalog-tools strong { font-size: 16px; }
+    .filter-list label { min-height: 39px; }
+}
+@media (max-width: 719px) {
+    .catalog .crumbs { padding-top: 10px; font-size: 13px; }
+    .catalog-body { margin-top: 18px; }
+    .catalog-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .catalog-tools { display: grid; grid-template-columns: minmax(0,1fr) auto; }
+    .catalog-tools label { flex-direction: column; align-items: stretch; gap: 4px; font-size: 13px; }
+    .catalog-tools select { max-width: 100%; padding-inline: 6px; }
+    .filter-toggle { justify-content: center; }
+    .pagination { gap: 5px; }
+    .pagination button { width: 34px; padding: 4px; }
+}
+

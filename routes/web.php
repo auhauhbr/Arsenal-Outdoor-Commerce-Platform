@@ -1,3 +1,15 @@
 <?php
 
+use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\HomeController;
+use App\Http\Middleware\Storefront;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/', [HomeController::class, 'redirect']);
+Route::pattern('language', implode('|', array_keys(Storefront::LOCALES)));
+Route::prefix('{language}')
+    ->middleware(Storefront::class)->group(function () {
+        Route::get('/', [HomeController::class, 'show'])->name('home');
+        Route::get('/catalog/{category?}', CatalogController::class)
+            ->where('category', '[a-z0-9-]+')->name('catalog');
+    });
