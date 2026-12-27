@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { Link, useForm, usePage } from '@inertiajs/vue3'
 import '../../css/admin.css'
-import { ClipboardCheck, LayoutDashboard, LogOut, Menu, Store, X } from '@lucide/vue'
+import { ClipboardCheck, FolderTree, LayoutDashboard, LogOut, Menu, Store, Tags, X } from '@lucide/vue'
 import { computed, ref, useTemplateRef } from 'vue'
 import { useStoreText, type Locale } from '../i18n'
 import LanguageSelector from './LanguageSelector.vue'
 import Wordmark from './Wordmark.vue'
 
-const page = usePage<{ locale: Locale, staff: { name: string, role: 'admin' | 'editor' } }>()
+const page = usePage<{ locale: Locale, directory?: string, staff: { name: string, role: 'admin' | 'editor' } }>()
 const store = computed(() => '/' + page.props.locale.toLowerCase())
 const { t } = useStoreText()
 const logout = useForm({})
@@ -40,6 +40,13 @@ function closeMenu() {
             <Link :href="store + '/admin/catalog-health'" :aria-current="page.component === 'Admin/CatalogHealth' ? 'page' : undefined" @click="closeMenu">
                 <ClipboardCheck :size="19" />{{ t('catalogHealth') }}
             </Link>
+            <h2>{{ t('catalog') }}</h2>
+            <Link :href="store + '/admin/brands'" :aria-current="page.props.directory === 'brands' ? 'page' : undefined" @click="closeMenu">
+                <Tags :size="19" />{{ t('brands') }}
+            </Link>
+            <Link :href="store + '/admin/categories'" :aria-current="page.props.directory === 'categories' ? 'page' : undefined" @click="closeMenu">
+                <FolderTree :size="19" />{{ t('categories') }}
+            </Link>
             <a :href="store"><Store :size="19" />{{ t('backToStore') }}</a>
             <button :disabled="logout.processing" @click="logout.post(store + '/admin/logout')">
                 <LogOut :size="19" />{{ t(logout.processing ? 'signingOut' : 'signOut') }}
@@ -62,6 +69,8 @@ header .wordmark { margin-right: auto; font-size: 32px; }
 header .language { min-height: 30px; font-size: 14px; }
 header .icon { display: none; }
 nav { padding: 24px 14px; background: var(--surface); border-right: var(--line); }
+nav h2 { padding: 18px 12px 8px; margin-top: 12px; border-top: var(--line); font-size: 14px; letter-spacing: .1em; color: var(--secondary); }
+nav a:last-of-type { margin-top: 12px; border-top: var(--line); }
 nav svg { flex-shrink: 0; }
 nav a, nav button { width: 100%; min-height: 46px; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: bold; color: var(--secondary); padding: 6px 12px; }
 nav [aria-current] { background: var(--background); color: var(--action); box-shadow: inset 3px 0 var(--action); }
