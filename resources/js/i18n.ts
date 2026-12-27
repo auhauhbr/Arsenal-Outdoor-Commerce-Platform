@@ -1,11 +1,13 @@
 import { usePage } from '@inertiajs/vue3'
 import { adminMessages } from './adminMessages'
+import { directoryMessages } from './directoryMessages'
 
 export const languages = { en: 'English', es: 'Español', 'pt-BR': 'Português brasileiro' }
 export type Locale = keyof typeof languages
 
 const copy = {
     ...adminMessages,
+    ...directoryMessages,
     details: ['Product details', 'Detalles del producto', 'Detalhes do produto'],
     description: ['Description', 'Descripción', 'Descrição'],
     specifications: ['Specifications', 'Especificaciones', 'Especificações'],
