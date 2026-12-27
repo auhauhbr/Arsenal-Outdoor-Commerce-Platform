@@ -17,6 +17,11 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    public function staffIdentity(): array
+    {
+        return ['name' => $this->name, 'role' => $this->admin_role->value];
+    }
+
     /**
      * Get the attributes that should be cast.
      *
