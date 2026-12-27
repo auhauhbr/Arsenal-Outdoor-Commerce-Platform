@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class Category extends Model
+{
+    use HasFactory;
+
+    protected $guarded = ['id'];
+
+    protected $casts = ['name' => 'array', 'description' => 'array', 'active' => 'boolean'];
+
+    protected static function booted(): void
+    {
+        static::saving(function (Category $category) {
+            if ($category->exists && $category->isDirty('parent_id') && $category->parent_id &&
+                DB::selectOne('WITH RECURSIVE ancestors AS (
+                    SELECT id, parent_id FROM categories WHERE id = ?
+                    UNION SELECT c.id,c.parent_id FROM categories c JOIN ancestors a ON c.id=a.parent_id
+                ) SELECT 1 FROM ancestors WHERE id = ?', [$category->parent_id, $category->id])) {
+                throw ValidationException::withMessages(['parent_id' => ['A category cannot descend from itself.']]);
+            }
+        });
+    }
+
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->whereRaw('categories.id IN (WITH RECURSIVE tree AS (
+            SELECT id FROM categories WHERE active AND parent_id IS NULL
+            UNION ALL SELECT c.id FROM categories c JOIN tree t ON t.id = c.parent_id WHERE c.active
+        ) SELECT id FROM tree)');
+    }
+
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_id');
+    }
+
+    public function children(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_id')->orderBy('position');
+    }
+
+    public function products(): HasMany
+    {
+        return $this->hasMany(Product::class);
+    }
+
+    public function specifications(): BelongsToMany
+    {
+        return $this->belongsToMany(CatalogAttribute::class, 'category_attributes', 'category_id', 'attribute_id')
+            ->withPivot(['required', 'filterable', 'comparable', 'position'])->orderByPivot('position');
+    }
+
+    public static function navigation(): array
+    {
+        $locale = app()->getLocale();
+
+        return self::active()->orderBy('position')->orderBy('id')->get()->map(fn (self $category) => [
+            'slug' => $category->slug, 'name' => $category->name[$locale] ?? $category->name['en'],
+            'description' => $category->description[$locale] ?? $category->description['en'] ?? '',
+            'image' => $category->image, 'highlight' => $category->highlight_image,
+        ])->all();
+    }
+}
