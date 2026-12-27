@@ -32,7 +32,8 @@ class CatalogRequest extends FormRequest
     {
         $data = $this->validated();
         abort_if(array_diff_key($this->query(), $this->rules()), 422);
-        if ($slug = $this->route('category')) {
+        $slug = $this->route('category');
+        if ($slug !== null) {
             abort_if(isset($data['filters']['category']), 422);
             $data['filters']['category'] = [$slug];
         }

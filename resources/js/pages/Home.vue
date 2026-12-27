@@ -28,7 +28,7 @@ const highlights = computed(() => page.props.departments.filter(item => item.hig
         </section>
         <CategoryStrip @select="open" />
         <ProductShelf :products="featured" :arrivals="arrivals" @view="open" />
-        <section class="wrap highlights">
+        <section v-if="highlights.length" class="wrap highlights">
             <div class="section-head"><h2>{{ t('highlights') }}</h2></div>
             <div class="highlight-grid grid">
                 <button v-for="item in highlights" :key="item.slug" @click="open(item)">
