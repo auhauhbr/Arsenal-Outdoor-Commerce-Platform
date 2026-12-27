@@ -16,6 +16,14 @@ class CatalogSeeder extends Seeder
     public function run(): void
     {
         DB::transaction(function () {
+            // Demo data is an initial load. Never reconcile an administered catalog.
+            DB::statement('LOCK TABLE brands, categories, attributes, products IN SHARE ROW EXCLUSIVE MODE');
+            foreach (['brands', 'categories', 'attributes', 'products'] as $table) {
+                if (DB::table($table)->exists()) {
+                    return;
+                }
+            }
+
             $departments = [
                 'camping' => [self::text('Camping', 'Camping', 'Camping'), self::text('Shelter and comfort for camp.', 'Refugio y comodidad en el campamento.', 'Abrigo e conforto no acampamento.')],
                 'fishing' => [self::text('Fishing', 'Pesca', 'Pesca'), self::text('Fishing gear for rivers and lakes.', 'Pesca en ríos y lagos.', 'Pesca em rios e lagos.')],
@@ -35,7 +43,7 @@ class CatalogSeeder extends Seeder
                     'position' => count($categories), 'created_at' => $now, 'updated_at' => $now,
                 ];
             }
-            DB::table('categories')->upsert($categories, ['slug'], ['name', 'description', 'image', 'highlight_image', 'position']);
+            DB::table('categories')->insert($categories);
             $categoryIds = DB::table('categories')->whereIn('slug', array_keys($departments))->pluck('id', 'slug');
 
             // Slug, brand, category, price, discount, new arrival, name, description, material, color, weight, waterproof.
@@ -57,7 +65,7 @@ class CatalogSeeder extends Seeder
             foreach (array_unique(array_column($items, 1)) as $name) {
                 $brands[] = ['slug' => Str::slug($name), 'name' => $name, 'created_at' => $now, 'updated_at' => $now];
             }
-            DB::table('brands')->upsert($brands, ['slug'], ['name']);
+            DB::table('brands')->insert($brands);
             $brandIds = DB::table('brands')->whereIn('slug', array_column($brands, 'slug'))->pluck('id', 'name');
 
             $attributes = [
@@ -71,7 +79,7 @@ class CatalogSeeder extends Seeder
             foreach ($attributes as [$slug,$type,$name,$unit]) {
                 $rows[] = compact('slug', 'type', 'name', 'unit');
             }
-            DB::table('attributes')->upsert($rows, ['slug'], ['name', 'unit']);
+            DB::table('attributes')->insert($rows);
             $attributeIds = DB::table('attributes')->whereIn('slug', array_column($attributes, 0))->pluck('id', 'slug');
             $options = [
                 'material' => [
@@ -98,7 +106,7 @@ class CatalogSeeder extends Seeder
                     $rows[] = ['attribute_id' => $attributeIds[$attribute], 'slug' => $slug, 'name' => $name];
                 }
             }
-            DB::table('attribute_options')->upsert($rows, ['attribute_id', 'slug'], ['name']);
+            DB::table('attribute_options')->insert($rows);
             $optionIds = DB::table('attribute_options')->whereIn('attribute_id', $attributeIds)->get()->groupBy('attribute_id')->map->pluck('id', 'slug');
 
             $links = [];
@@ -114,7 +122,7 @@ class CatalogSeeder extends Seeder
                         'required' => $attribute === 'material', 'filterable' => true, 'comparable' => true, 'position' => $position];
                 }
             }
-            DB::table('category_attributes')->upsert($links, ['category_id', 'attribute_id'], ['required', 'filterable', 'comparable', 'position']);
+            DB::table('category_attributes')->insert($links);
 
             $products = [];
             $camp = array_flip(['cup', 'lantern', 'chair', 'cooler', 'tent', 'pack']);
@@ -127,7 +135,7 @@ class CatalogSeeder extends Seeder
                     'created_at' => $now, 'updated_at' => $now,
                 ];
             }
-            DB::table('products')->upsert($products, ['sku'], ['name', 'description', 'price_cents', 'discount', 'position', 'camp_position', 'featured', 'is_new']);
+            DB::table('products')->insert($products);
             $ids = DB::table('products')->whereIn('sku', array_column($products, 'sku'))->pluck('id', 'slug');
             $images = $values = [];
             foreach ($items as [$slug,,$category,,,,$name,,$material,$color,$weight,$waterproof]) {
@@ -150,8 +158,8 @@ class CatalogSeeder extends Seeder
                         'text_value' => $type === 'text' ? $value : null];
                 }
             }
-            DB::table('product_images')->upsert($images, ['product_id', 'position'], ['path', 'alt']);
-            DB::table('product_attribute_values')->upsert($values, ['product_id', 'attribute_id'], ['option_id', 'boolean_value', 'number_value', 'text_value']);
+            DB::table('product_images')->insert($images);
+            DB::table('product_attribute_values')->insert($values);
         });
     }
 }
