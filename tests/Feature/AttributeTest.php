@@ -1,8 +1,12 @@
 <?php
 
 use App\Models\CatalogAttribute;
+use App\Models\Category;
+use App\Models\Product;
 use App\Models\User;
 use Database\Seeders\CatalogSeeder;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
     $this->actingAs(User::factory()->create(['active' => true, 'admin_role' => 'admin']), 'admin');
@@ -102,4 +106,64 @@ it('lets editors translate names and options but rejects structural requests', f
     $item->update(['slug' => 'forged', 'type' => 'text']);
     expect($item->refresh()->type)->toBe('select')->and($item->slug)->toBe('material')
         ->and($item->name['en'])->toBe('Edited')->and($option->refresh()->name['en'])->toBe('Edited');
+});
+
+it('applies requirements only in the selected category and recalculates health without republishing', function () {
+    $this->seed(CatalogSeeder::class);
+    $boot = Product::whereSlug('boot')->first();
+    $category = $boot->category;
+    $item = CatalogAttribute::whereSlug('care')->first();
+    $attach = ['operation' => 'attach', 'category_id' => $category->id, 'required' => false, 'filterable' => false, 'comparable' => true];
+    attributeChange($item, $attach)->assertSessionHasNoErrors();
+    $change = ['operation' => 'configure', 'category_id' => $category->id, 'field' => 'required', 'enabled' => true];
+    $preview = attributePreview($item, $change);
+    expect($preview['lost'])->toBe($category->products()->count())->and($preview['missing'])->toBe($preview['lost'])->and($preview['incomplete'])->toBe($preview['lost']);
+    $this->patch("/en/admin/attributes/$item->id/changes", $change)->assertSessionHasErrors('token');
+    attributeChange($item, $change, $preview)->assertSessionHasNoErrors();
+    expect($item->categories()->wherePivot('required', true)->count())->toBe(1)->and($boot->refresh()->status)->toBe('published');
+    $this->get('/en/products/boot')->assertNotFound();
+    $this->get('/en/admin/catalog-health?issue=attributes')->assertInertia(fn ($page) => $page->where('products.total', $preview['lost']));
+    $this->get('/en/admin')->assertInertia(fn ($page) => $page->where('health.hidden', $preview['lost']));
+    $boot->images()->delete();
+    $change['enabled'] = false;
+    $after = attributePreview($item, $change);
+    expect($after['gained'])->toBe($preview['lost'] - 1);
+    attributeChange($item, $change, $after)->assertSessionHasNoErrors();
+    expect(Product::visible()->count())->toBe(11);
+    $this->get('/en/admin/catalog-health?issue=image')->assertInertia(fn ($page) => $page->where('products.total', 1));
+    attributeChange($item, ['operation' => 'detach', 'category_id' => $category->id])->assertSessionHasNoErrors();
+    expect($item->categories()->count())->toBe(1);
+});
+
+it('detects stale previews and serializes competing configuration changes', function () {
+    $this->seed(CatalogSeeder::class);
+    $item = CatalogAttribute::whereSlug('care')->first();
+    $category = Category::factory()->create();
+    $data = ['operation' => 'attach', 'category_id' => $category->id, 'required' => true, 'filterable' => true, 'comparable' => true];
+    $preview = attributePreview($item, $data);
+    attributeChange($item, array_replace($data, ['comparable' => false]), $preview)->assertSessionHasErrors('impact');
+    Product::factory()->for($category)->published()->create();
+    attributeChange($item, $data, $preview)->assertSessionHasErrors('impact');
+    attributeChange($item, $data)->assertSessionHasNoErrors();
+    config(['database.connections.attribute_writer' => config('database.connections.pgsql')]);
+    $writer = DB::connection('attribute_writer');
+    try {
+        expect(fn () => $writer->transaction(fn () => $writer->statement('LOCK TABLE category_attributes IN ROW EXCLUSIVE MODE NOWAIT')))->toThrow(QueryException::class, '55P03');
+    } finally {
+        DB::purge('attribute_writer');
+    }
+});
+
+it('orders category attributes independently and preserves custom data after seeding', function () {
+    $this->seed(CatalogSeeder::class);
+    $item = CatalogAttribute::whereSlug('material')->first();
+    $category = $item->categories()->first();
+    $option = $item->options()->first();
+    $url = "/en/admin/attributes/$item->id";
+    $this->put($url, ['name' => ['en' => 'Materials']])->assertSessionHasNoErrors();
+    $this->put("$url/options/$option->id", ['name' => ['en' => 'Option']])->assertSessionHasNoErrors();
+    $this->patch("$url/changes", ['operation' => 'down', 'category_id' => $category->id])->assertSessionHasNoErrors();
+    $this->seed();
+    expect($item->refresh()->name['en'])->toBe('Materials')->and($option->refresh()->name['en'])->toBe('Option')
+        ->and($category->specifications[1]->id)->toBe($item->id)->and($item->categories()->wherePivot('position', 1)->count())->toBe(1);
 });
