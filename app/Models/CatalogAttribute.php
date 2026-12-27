@@ -8,7 +8,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class CatalogAttribute extends Model
 {
-    protected $guarded = ['id'];
+    protected $fillable = ['name'];
+
+    public const TYPES = ['select', 'boolean', 'number', 'text'];
 
     public $timestamps = false;
 

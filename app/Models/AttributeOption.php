@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class AttributeOption extends Model
 {
-    protected $guarded = ['id'];
+    protected $fillable = ['name'];
 
     public $timestamps = false;
 
