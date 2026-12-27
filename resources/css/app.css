@@ -79,3 +79,10 @@ h2 { font-size: clamp(25px, 2.15vw, 32px); }
 .department-nav button:hover { background: var(--hover); border-color: var(--action); }
 .sale { color: var(--action); }
 
+.categories { display: grid; position: relative; margin-top: -24px; grid-auto-flow: column; grid-auto-columns: minmax(128px, 1fr); gap: 12px; }
+.categories button, .highlight-grid button { background: var(--surface); border: var(--line); display: flex; flex-direction: column; min-width: 0; }
+.categories button { aspect-ratio: 1; }
+.categories img, .highlight-grid img { width: 100%; height: 0; flex: 1; object-fit: cover; }
+.categories span, .highlight-grid span { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 38px; letter-spacing: .02em; }
+.categories button:hover, .highlight-grid button:hover, .quick:hover { color: var(--action); border-color: var(--action); background: var(--hover); }
+
