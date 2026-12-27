@@ -25,6 +25,7 @@ class AppServiceProvider extends ServiceProvider
         $adminOnly = fn (User $user) => $user->active && $user->admin_role === AdminRole::Admin;
         Gate::define('edit-catalog-entries', fn (User $user) => $user->can('access-admin'));
         Gate::define('change-catalog-status', $adminOnly);
+        Gate::define('manage-attributes', $adminOnly);
         Gate::define('move-category', $adminOnly);
         Gate::define('delete-catalog-entry', $adminOnly);
 
