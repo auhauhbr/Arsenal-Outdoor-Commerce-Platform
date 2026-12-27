@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\AttributeRequest;
 use App\Http\Requests\CatalogDirectoryRequest;
 use App\Models\CatalogAttribute;
+use App\Models\Category;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -96,12 +97,20 @@ class AttributeController extends Controller
         $data = $request->validated();
         $op = $data['operation'];
         DB::transaction(function () use ($attribute, $op, $data) {
+            if (in_array($op, ['up', 'down'], true)) {
+                DB::statement('LOCK TABLE category_attributes IN SHARE ROW EXCLUSIVE MODE');
+                $this->move(Category::findOrFail($data['category_id']), $attribute, $op);
+
+                return;
+            }
+
             // Use the catalog lock order so publication inputs cannot change during confirmation.
             DB::statement('LOCK TABLE brands, categories IN SHARE MODE');
             DB::statement('LOCK TABLE products, product_images IN SHARE MODE');
             DB::statement('LOCK TABLE category_attributes IN SHARE ROW EXCLUSIVE MODE');
             DB::statement('LOCK TABLE product_attribute_values IN SHARE MODE');
             $item = CatalogAttribute::lockForUpdate()->findOrFail($attribute->id);
+            $category = isset($data['category_id']) ? Category::findOrFail($data['category_id']) : null;
             $this->impact->confirm($item, $data);
             switch ($op) {
                 case 'structure':
@@ -115,6 +124,16 @@ class AttributeController extends Controller
                 case 'removeOption':
                     $item->options()->findOrFail($data['option_id'])->delete();
                     break;
+                case 'attach':
+                    $position = DB::table('category_attributes')->where('category_id', $category->id)->max('position');
+                    $category->specifications()->attach($item->id, Arr::only($data, ['required', 'filterable', 'comparable']) + ['position' => min(2147483647, ($position ?? -1) + 1)]);
+                    break;
+                case 'configure':
+                    $category->specifications()->updateExistingPivot($item->id, [$data['field'] => (bool) $data['enabled']]);
+                    break;
+                case 'detach':
+                    $category->specifications()->detach($item->id);
+                    break;
             }
         }, 3);
 
@@ -123,5 +142,20 @@ class AttributeController extends Controller
         }
 
         return back()->with('notice', __('directory.'.($op === 'removeOption' ? 'delete' : 'edit')));
+    }
+
+    private function move(Category $category, CatalogAttribute $item, string $op): void
+    {
+        $ids = $category->specifications()->pluck('attributes.id')->all();
+        $i = array_search($item->id, $ids, true);
+        $j = $i + ($op === 'up' ? -1 : 1);
+        if ($i === false || ! isset($ids[$j])) {
+            throw ValidationException::withMessages(['impact' => __('directory.changed')]);
+        }
+        [$ids[$i], $ids[$j]] = [$ids[$j], $ids[$i]];
+        DB::update('UPDATE category_attributes ca SET position = ordered.n - 1
+            FROM unnest(?::bigint[]) WITH ORDINALITY ordered(id,n)
+            WHERE ca.category_id=? AND ca.attribute_id=ordered.id AND ca.position <> ordered.n - 1',
+            ['{'.implode(',', $ids).'}', $category->id]);
     }
 }

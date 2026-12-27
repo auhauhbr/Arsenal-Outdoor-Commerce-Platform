@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\AttributeQuery;
 use App\CatalogDirectoryQuery;
 use App\CatalogImpact;
 use App\Http\Controllers\Controller;
@@ -54,6 +55,9 @@ class CatalogDirectoryController extends Controller
             'selection' => (object) $request->validated(),
             'entry' => $entry ? $this->directory->detail($entry) : null,
             'readonly' => $show,
+            'notice' => session('notice'),
+            'manage' => Gate::allows('manage-attributes'),
+            'specifications' => $categories && $show ? app(AttributeQuery::class)->category($entry) : null,
             'canChangeStatus' => Gate::allows('change-catalog-status'),
             'canMove' => Gate::allows('move-category'),
             'parents' => $categories && ! $show ? $this->directory->parents($entry) : [],
