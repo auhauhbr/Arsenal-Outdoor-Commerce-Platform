@@ -178,19 +178,10 @@ function apply() {
 .bar strong { margin-right: auto; }
 .modes a { padding: 8px 10px; gap: 6px; border: var(--line); }
 .modes [aria-current] { background: var(--background); color: var(--action); }
-.table-scroll { overflow-x: auto; }
-table { width: 100%; border-spacing: 0; border-collapse: separate; text-align: left; font-size: 14px; }
-td, th { padding: 10px 12px; border-bottom: var(--line); }
-thead th { font-size: 13px; color: var(--secondary); background: var(--header); }
-tbody tr:hover { background: var(--hover); }
-tbody td { overflow-wrap: anywhere; min-width: 85px; max-width: 250px; }
-tbody th { min-width: 165px; }
 .record-name { gap: 9px; }
 .record-name a { min-width: 95px; overflow-wrap: anywhere; }
 .record-name img { flex: none; height: 36px; object-fit: contain; }
 .record-name .icon, .leaf { width: 25px; flex: none; }
-.record-actions { gap: 4px; }
-.record-actions .icon { border: var(--line); width: 34px; height: 34px; }
 td:last-child, th:last-child { width: 1%; }
 @media(max-width: 980px) {
     .actions-row { flex-basis: 100%; }
