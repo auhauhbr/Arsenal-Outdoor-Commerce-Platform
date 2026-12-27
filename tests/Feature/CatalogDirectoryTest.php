@@ -214,6 +214,52 @@ it('requires new approval when an equally sized set of products changes or a dep
     expect($brand->refresh()->active)->toBeTrue();
 });
 
+it('reflects edits in storefront navigation, filters, product details, dashboard and diagnostics', function () {
+    $this->seed(CatalogSeeder::class);
+    $boot = Product::whereSlug('boot')->firstOrFail();
+    $brand = $boot->brand;
+    $category = $boot->category;
+    $url = "/pt-br/admin/brands/$brand->id";
+    $this->put($url, ['name' => 'New Ironwood'])->assertSessionHasNoErrors();
+    $this->put("/pt-br/admin/categories/$category->id", categoryFields())->assertSessionHasNoErrors();
+    $this->get('/pt-br')->assertInertia(fn ($page) => $page->where('departments', fn ($items) => collect($items)->contains(
+        fn ($item) => $item['name'] === 'Montanhismo' && $item['image'] === '/images/departments/packs.webp'
+    )));
+    $this->get('/pt-br/catalog/footwear?filters[brand][]=ironwood')->assertInertia(fn ($page) => $page
+        ->where('products.total', 1)->where('products.items.0.brand', 'New Ironwood'));
+    $this->get('/pt-br/products/boot')->assertInertia(fn ($page) => $page->where('product.category.name', 'Montanhismo'));
+    $this->get('/pt-br/admin/brands?q=ironwood')->assertInertia(fn ($page) => $page
+        ->where('entries.items.0.products_count', 3)->where('entries.items.0.visible_count', 3));
+    $token = $this->getJson("$url/impact?operation=deactivate")->assertJsonPath('lost', 3)->json('token');
+    $this->patch("$url/status", ['active' => false, 'token' => $token])->assertSessionHasNoErrors();
+    $this->get('/pt-br/products/boot')->assertNotFound();
+    $this->get('/pt-br/admin')->assertInertia(fn ($page) => $page->where('health.hidden', 3)->where('overview.published', 12));
+    $this->get('/pt-br/admin/catalog-health?issue=brand')->assertInertia(fn ($page) => $page->where('products.total', 3));
+    $boot->update(['status' => 'draft']);
+    $token = $this->getJson("$url/impact?operation=activate")->assertJsonPath('gained', 2)->json('token');
+    $this->patch("$url/status", ['active' => true, 'token' => $token])->assertSessionHasNoErrors();
+    expect(Product::visible()->count())->toBe(11)->and($boot->refresh()->status)->toBe('draft');
+});
+
+it('preserves edits and deliberate removals on normal demonstration seeding', function () {
+    $this->seed(CatalogSeeder::class);
+    $brand = Brand::whereSlug('ironwood')->first();
+    $brand->forceFill(['name' => 'Revised', 'active' => false])->save();
+    $parent = Category::factory()->create();
+    $category = Category::whereSlug('clothing')->first();
+    $category->forceFill(['active' => false, 'parent_id' => $parent->id, 'name' => ['en' => 'Changed'], 'position' => 128])->save();
+    Product::whereSlug('reel')->delete();
+    Category::whereSlug('fishing')->delete();
+    Brand::whereSlug('driftwater')->delete();
+    $this->seed();
+    $this->seed(CatalogSeeder::class);
+    expect($brand->refresh()->name)->toBe('Revised')->and($brand->active)->toBeFalse()
+        ->and($category->refresh()->parent_id)->toBe($parent->id)->and($category->name['en'])->toBe('Changed')
+        ->and($category->position)->toBe(128)->and($category->active)->toBeFalse()
+        ->and(Product::count())->toBe(11)->and(Category::whereSlug('fishing')->exists())->toBeFalse()
+        ->and(Brand::whereSlug('driftwater')->exists())->toBeFalse();
+});
+
 it('paginates sorted records and loads deep trees without queries per level', function () {
     Brand::factory(18)->create(['name' => 'Matching name']);
     $this->get('/en/admin/brands?q=matching&sort=name&direction=desc&page=2')->assertInertia(fn ($page) => $page
