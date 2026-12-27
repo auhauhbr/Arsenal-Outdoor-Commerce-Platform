@@ -1,8 +1,11 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminHomeController;
+use App\Http\Controllers\Admin\SessionController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProductController;
+use App\Http\Middleware\AdminAccess;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\Storefront;
 use Illuminate\Support\Facades\Route;
@@ -16,5 +19,17 @@ Route::prefix('{language}')->middleware(SetLocale::class)->group(function () {
         Route::get('/products/{slug}', ProductController::class)->name('products.show');
         Route::get('/catalog/{category?}', CatalogController::class)
             ->where('category', '[a-z0-9-]+')->name('catalog');
+    });
+
+    Route::prefix('admin')->name('admin.')->group(function () {
+        Route::middleware(AdminAccess::class.':guest')->group(function () {
+            Route::get('login', [SessionController::class, 'create'])->name('login');
+            Route::post('login', [SessionController::class, 'store'])->name('login.store');
+        });
+
+        Route::middleware(AdminAccess::class)->group(function () {
+            Route::get('/', AdminHomeController::class)->name('home');
+            Route::post('logout', [SessionController::class, 'destroy'])->name('logout');
+        });
     });
 });
