@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { useStore } from '../gear'
-import { useStoreText } from '../i18n'
-const page = useStore()
+import { usePage } from '@inertiajs/vue3'
+import { useStoreText, type Locale } from '../i18n'
+const page = usePage<{ locale: Locale }>()
 const { t } = useStoreText()
 </script>
 

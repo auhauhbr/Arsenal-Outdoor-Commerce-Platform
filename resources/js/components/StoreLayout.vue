@@ -9,7 +9,6 @@ import StoreDialog from './StoreDialog.vue'
 const page = useStore()
 const query = ref('')
 const dialog = useTemplateRef('dialog')
-watchEffect(() => { document.documentElement.lang = page.props.locale })
 watchEffect(() => { query.value = page.props.selection?.q ?? '' })
 
 function open(panel: Panel) {

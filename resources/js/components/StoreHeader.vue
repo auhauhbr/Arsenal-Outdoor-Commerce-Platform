@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ChevronDown, Globe, MapPin, Menu, Search, ShoppingCart, Tag, User, X } from '@lucide/vue'
-import { router } from '@inertiajs/vue3'
+import { MapPin, Menu, Search, ShoppingCart, Tag, User, X } from '@lucide/vue'
 import { ref } from 'vue'
 import { useStore, type Panel } from '../gear'
-import { languages, useStoreText } from '../i18n'
+import { useStoreText } from '../i18n'
+import LanguageSelector from './LanguageSelector.vue'
 import Wordmark from './Wordmark.vue'
 
 const emit = defineEmits<{ open: [panel: Panel] }>()
@@ -15,11 +15,6 @@ const announced = ref(!sessionStorage.getItem('announcementClosed'))
 function dismiss() {
     announced.value = false
     sessionStorage.setItem('announcementClosed', '1')
-}
-
-function changeLanguage(event: Event) {
-    const locale = (event.target as HTMLSelectElement).value
-    router.get(page.url.replace(/^\/[^/?]+/, '/' + locale.toLowerCase()), {}, { preserveState: true, preserveScroll: true })
 }
 </script>
 
@@ -34,12 +29,7 @@ function changeLanguage(event: Event) {
             <span class="inline-flex items-center gap-2 mr-auto"><MapPin :size="15" />{{ t('store') }}</span>
             <button @click="emit('open', 'about')">{{ t('about') }}</button>
             <button @click="emit('open', 'help')">{{ t('help') }}</button>
-            <label class="language">
-                <Globe :size="15" />{{ page.props.locale.toUpperCase() }}<ChevronDown :size="14" />
-                <select :value="page.props.locale" :aria-label="t('language')" @change="changeLanguage">
-                    <option v-for="(label, code) in languages" :key="code" :value="code" :lang="code">{{ label }}</option>
-                </select>
-            </label>
+            <LanguageSelector />
         </div>
     </div>
     <header class="masthead">
