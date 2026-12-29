@@ -17,6 +17,12 @@ export type ProductRow = {
     id: number, sku: string, name: string, image: string | null, category: string, brand: string,
     status: Status, updated: string | null,
 }
+export type ListedProduct = ProductRow & {
+    publicSlug: string | null, cents: number | null, amount: number | null, saving: number,
+}
+export type ProductFilters = Pick<Selection, 'q' | 'category' | 'brand' | 'status' | 'page'> & {
+    min?: string, max?: string, sale?: string, sort?: string, perPage?: string,
+}
 type Finding = { code: Exclude<Issue, 'hidden' | 'translation'>, blocking: boolean, attribute?: string, locale?: Locale }
 export type Diagnosis = ProductRow & { quality: Quality, issues: Finding[], publicSlug: string | null, scheduled: boolean }
 export type Selection = {
@@ -29,12 +35,14 @@ export function useAdmin() {
     const store = computed(() => '/' + page.props.locale.toLowerCase())
     const date = computed(() => new Intl.DateTimeFormat(page.props.locale, { dateStyle: 'medium', timeStyle: 'short' }))
     const number = computed(() => new Intl.NumberFormat(page.props.locale))
-    function healthUrl(filters: Selection = {}) {
+    function catalogUrl(path: string, filters: Selection | ProductFilters) {
         const params = new URLSearchParams()
         for (const [key, value] of Object.entries(filters)) {
             if (value) params.set(key, value)
         }
-        return store.value + '/admin/catalog-health' + (params.size ? '?' + params : '')
+        return store.value + '/admin/' + path + (params.size ? '?' + params : '')
     }
-    return { store, date, number, healthUrl }
+    const healthUrl = (filters: Selection = {}) => catalogUrl('catalog-health', filters)
+    const productsUrl = (filters: ProductFilters = {}) => catalogUrl('products', filters)
+    return { store, date, number, healthUrl, productsUrl }
 }

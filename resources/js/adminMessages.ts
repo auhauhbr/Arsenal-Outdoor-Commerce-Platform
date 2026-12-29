@@ -1,4 +1,9 @@
 export const adminMessages = {
+    effectivePrice: ['Effective price', 'Precio efectivo', 'Preço efetivo'],
+    visibility: ['Store visibility', 'Visibilidad en tienda', 'Visibilidade na loja'],
+    discounted: ['Discounted only', 'Solo con descuento', 'Com desconto'],
+    'updated-desc': ['Recently updated', 'Actualizados recientemente', 'Atualização mais recente'],
+    'updated-asc': ['Least recently updated', 'Actualización más antigua', 'Atualização mais antiga'],
     dashboard: ['Dashboard', 'Panel de control', 'Painel'],
     catalogOverview: ['Catalog Overview', 'Resumen del catálogo', 'Visão geral do catálogo'],
     catalogHealth: ['Catalog Health', 'Calidad del catálogo', 'Qualidade do catálogo'],
