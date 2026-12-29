@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AdminHomeController;
 use App\Http\Controllers\Admin\AttributeController;
 use App\Http\Controllers\Admin\CatalogDirectoryController;
 use App\Http\Controllers\Admin\CatalogHealthController;
+use App\Http\Controllers\Admin\ProductIndexController;
 use App\Http\Controllers\Admin\SessionController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\HomeController;
@@ -32,6 +33,7 @@ Route::prefix('{language}')->middleware(SetLocale::class)->group(function () {
 
         Route::middleware(AdminAccess::class)->group(function () {
             Route::get('/', AdminHomeController::class)->name('home');
+            Route::get('products', ProductIndexController::class)->name('products.index');
             Route::get('catalog-health', CatalogHealthController::class)->name('catalog-health');
             Route::prefix('attributes')->name('attributes.')->controller(AttributeController::class)
                 ->where(['attribute' => '[1-9][0-9]{0,17}', 'option' => '[1-9][0-9]{0,17}'])->group(function () {
