@@ -10,7 +10,7 @@ import { languages, useStoreText } from '../../i18n'
 
 defineProps<Groups & { overview: Overview, health: Health, coverage: Coverage[], recent: ProductRow[] }>()
 const { t } = useStoreText()
-const { number, healthUrl } = useAdmin()
+const { number, healthUrl, productsUrl } = useAdmin()
 const icons = { total: Package, published: CircleCheck, draft: FilePenLine, archived: Archive }
 </script>
 
@@ -20,7 +20,7 @@ const icons = { total: Package, published: CircleCheck, draft: FilePenLine, arch
         <div class="report">
             <h1>{{ t('dashboard') }}</h1>
             <section class="overview sheet" :aria-label="t('catalogOverview')">
-                <Link v-for="(icon, key) in icons" :key="key" :class="key" :href="healthUrl(key === 'total' ? {} : { status: key })">
+                <Link v-for="(icon, key) in icons" :key="key" :class="key" :href="productsUrl(key === 'total' ? {} : { status: key })">
                     <component :is="icon" :size="20" aria-hidden="true" />
                     <span>{{ t(key) }}</span><strong>{{ number.format(overview[key]) }}</strong>
                 </Link>
@@ -30,8 +30,8 @@ const icons = { total: Package, published: CircleCheck, draft: FilePenLine, arch
                 <HealthSummary :health="health" />
             </section>
             <div class="pair">
-                <Distribution :groups="categories" :title="t('byCategory')" />
-                <Distribution :groups="brands" :title="t('byBrand')" />
+                <Distribution filter="category" :groups="categories" :title="t('byCategory')" />
+                <Distribution filter="brand" :groups="brands" :title="t('byBrand')" />
             </div>
             <section class="sheet">
                 <h2>{{ t('recentProducts') }}</h2>

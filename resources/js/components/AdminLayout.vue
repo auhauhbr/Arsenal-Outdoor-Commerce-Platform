@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Link, useForm, usePage } from '@inertiajs/vue3'
 import '../../css/admin.css'
-import { ClipboardCheck, FolderTree, ListFilter, LayoutDashboard, LogOut, Menu, Store, Tags, X } from '@lucide/vue'
+import { ClipboardCheck, FolderTree, ListFilter, LayoutDashboard, LogOut, Menu, Package, Store, Tags, X } from '@lucide/vue'
 import { computed, ref, useTemplateRef } from 'vue'
 import { useStoreText, type Locale } from '../i18n'
 import LanguageSelector from './LanguageSelector.vue'
@@ -41,6 +41,9 @@ function closeMenu() {
                 <ClipboardCheck :size="19" />{{ t('catalogHealth') }}
             </Link>
             <h2>{{ t('catalog') }}</h2>
+            <Link :href="store + '/admin/products'" :aria-current="page.component === 'Admin/Products' ? 'page' : undefined" @click="closeMenu">
+                <Package :size="19" />{{ t('products') }}
+            </Link>
             <Link :href="store + '/admin/brands'" :aria-current="page.props.directory === 'brands' ? 'page' : undefined" @click="closeMenu">
                 <Tags :size="19" />{{ t('brands') }}
             </Link>
