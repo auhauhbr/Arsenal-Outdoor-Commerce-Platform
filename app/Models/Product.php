@@ -61,6 +61,11 @@ class Product extends Model
         ];
     }
 
+    public function scopeMatchingNameOrSku(Builder $query, string $term): Builder
+    {
+        return $query->whereRaw("strpos(lower(concat_ws(' ', sku, name->>'en', name->>'es', name->>'pt-BR')), lower(?)) > 0", [$term]);
+    }
+
     public function scopeReady(Builder $query): Builder
     {
         foreach (self::publicationRequirements() as $condition) {

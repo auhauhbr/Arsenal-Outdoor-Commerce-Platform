@@ -97,8 +97,7 @@ class CatalogHealthQuery
             }
         }
         if (isset($selection['q'])) {
-            $query->whereIn('id', DB::table('products')->select('id')
-                ->whereRaw("strpos(lower(concat_ws(' ', sku, name->>'en', name->>'es', name->>'pt-BR')), lower(?)) > 0", [$selection['q']]));
+            $query->whereIn('id', Product::query()->select('id')->matchingNameOrSku($selection['q']));
         }
         if (isset($selection['translation'])) {
             $fields = match ($selection['issue'] ?? null) {
@@ -238,7 +237,7 @@ class CatalogHealthQuery
         return '—';
     }
 
-    private function groups(): array
+    public function groups(): array
     {
         $categories = Category::active()->select('categories.id')->toSql();
         $groups = [];
