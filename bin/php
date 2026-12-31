@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+if [[ "${1:-}" == artisan && "${2:-}" == serve ]]; then
+    export PHP_INI_SCAN_DIR="${PHP_INI_SCAN_DIR:-}:$root/bin/php.d"
+fi
 if php -r 'exit(extension_loaded("pdo_pgsql") ? 0 : 1);'; then
     exec php "$@"
 fi
 
 # Use a matching Arch package without changing the system PHP installation.
-root=$(cd "$(dirname "$0")/.." && pwd)
 version=$(php -r 'echo PHP_VERSION;')
 cache="$root/storage/framework/cache/pgsql-$version"
 module="$cache/pdo_pgsql.so"
