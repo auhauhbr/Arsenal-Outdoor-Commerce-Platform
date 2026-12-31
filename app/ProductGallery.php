@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Models\Product;
 use App\Models\ProductImage;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -74,6 +75,64 @@ class ProductGallery
         }
 
         return $process->isSuccessful() && $process->getOutput() !== '' ? $process->getOutput() : null;
+    }
+
+    public function sync(Product $product, ?array $rows, array $removed, array $local = []): void
+    {
+        if ($rows === null && ! $local) {
+            return;
+        }
+        $existing = $product->images->keyBy('id');
+        if ($rows === null) {
+            $rows = $existing->map(fn ($image) => ['id' => $image->id])->values()->all();
+            foreach (array_diff($local, $existing->pluck('path')->all()) as $path) {
+                $rows[] = ['local' => $path];
+            }
+        }
+        if (count($rows) > 8 || (! $rows && $product->status === 'published')) {
+            throw ValidationException::withMessages(['gallery' => __('directory.'.($rows ? 'image_limit' : 'last_image'))]);
+        }
+
+        $removed = array_map('intval', $removed);
+        $ids = array_merge(array_column($rows, 'id'), $removed);
+        sort($ids, SORT_NUMERIC);
+        if ($ids !== $existing->keys()->sort()->values()->all()) {
+            throw ValidationException::withMessages(['gallery' => __('directory.gallery_changed')]);
+        }
+        $paths = [];
+        $moving = [];
+        foreach ($rows as $index => $row) {
+            $path = isset($row['id']) ? $existing[$row['id']]->path : ($row['local'] ?? null);
+            if ($path !== null && isset($paths[$path])) {
+                throw ValidationException::withMessages(["gallery.$index" => __('directory.image')]);
+            }
+            if ($path !== null) {
+                $paths[$path] = true;
+            }
+            if (isset($row['id']) && $existing[$row['id']]->position !== $index) {
+                $moving[] = $row['id'];
+            }
+        }
+
+        if ($removed) {
+            $product->images()->whereKey($removed)->delete();
+            foreach ($existing->only($removed) as $image) {
+                $this->deleteAfterCommit($image->path);
+            }
+        }
+        // Libera as posições finais sem violar a unicidade durante uma troca de capa.
+        if ($moving) {
+            $product->images()->whereKey($moving)->increment('position', max(8, $existing->max('position') + 1));
+        }
+        foreach ($rows as $index => $row) {
+            $image = isset($row['id']) ? $existing[$row['id']] : $product->images()->make();
+            if (! $image->exists) {
+                $image->path = $row['local'] ?? $this->store($row['webp'], $index);
+            }
+            $image->alt = array_filter($row['alt'] ?? $image->alt ?? $product->name, fn ($text) => filled($text));
+            $image->position = $index;
+            $image->save();
+        }
     }
 
     private function store(string $bytes, int $index): string

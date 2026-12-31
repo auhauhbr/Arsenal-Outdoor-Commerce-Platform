@@ -10,6 +10,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\ProductAttributes;
+use App\ProductGallery;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
@@ -21,7 +22,7 @@ use Inertia\Response;
 
 class ProductEntryController extends Controller
 {
-    public function __construct(private ProductAttributes $attributes) {}
+    public function __construct(private ProductAttributes $attributes, private ProductGallery $gallery) {}
 
     public function form(ProductIndexRequest $request, string $language, ?Product $product = null): Response
     {
@@ -36,7 +37,7 @@ class ProductEntryController extends Controller
             'entry' => $product ? $product->only(['id', 'sku', 'slug', 'name', 'description', 'status',
                 'brand_id', 'category_id', 'price_cents', 'discount', 'display_cents']) + [
                     'values' => (object) $this->attributes->fields($product),
-                    'images' => $product->images->pluck('path'),
+                    'images' => $product->images->map->only(['id', 'path', 'alt']),
                 ] : null,
             'brands' => Brand::orderBy('name')->get(['id', 'name']),
             'categories' => Category::with('specifications.options')
@@ -49,8 +50,9 @@ class ProductEntryController extends Controller
     public function save(ProductEntryRequest $request, string $language, ?Product $product = null): RedirectResponse
     {
         $data = $request->validated();
+        $gallery = $this->gallery->prepare($data);
         try {
-            DB::transaction(function () use ($data, $product) {
+            DB::transaction(function () use ($data, $product, $gallery) {
                 DB::statement('LOCK TABLE brands, categories IN SHARE MODE');
                 DB::statement('LOCK TABLE products IN ROW EXCLUSIVE MODE');
                 if ($product) {
@@ -81,11 +83,7 @@ class ProductEntryController extends Controller
                 if ($rows) {
                     $entry->values()->upsert($rows, ['product_id', 'attribute_id']);
                 }
-                $images = $entry->images;
-                $position = $images->isEmpty() ? 0 : $images->max('position') + 1;
-                foreach (array_diff($data['images'] ?? [], $images->pluck('path')->all()) as $path) {
-                    $entry->images()->create(['path' => $path, 'position' => $position++, 'alt' => $entry->name]);
-                }
+                $this->gallery->sync($entry, $gallery, $data['removed'] ?? [], $data['images'] ?? []);
                 if ($entry->status === 'published' && ! Product::ready()->whereKey($entry->id)->exists()) {
                     throw ValidationException::withMessages(['product' => __('directory.published')]);
                 }
