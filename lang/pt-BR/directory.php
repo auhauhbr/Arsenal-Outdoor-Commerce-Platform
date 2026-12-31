@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'image_limit' => 'O produto aceita até 8 imagens.',
+    'last_image' => 'Um produto publicado precisa de pelo menos uma imagem.',
+    'upload' => 'Selecione um JPEG, PNG ou WebP válido de até 5 MB, 16 MP e 8192 px por lado.',
+    'alt' => 'Use até 255 caracteres por idioma.',
+    'processing_failed' => 'Não foi possível processar ou salvar a imagem. Tente novamente.',
+    'gallery_changed' => 'Confira as imagens selecionadas e recarregue o produto.',
     'sku' => 'Este SKU já está em uso.',
     'loss' => 'Confirme a remoção dos atributos incompatíveis.',
     'published' => 'Esta alteração deixaria o produto publicado incompleto ou inativo.',

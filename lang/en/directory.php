@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'image_limit' => 'A product can have up to 8 images.',
+    'last_image' => 'A published product needs at least one image.',
+    'upload' => 'Choose a valid JPEG, PNG or WebP up to 5 MB, 16 MP and 8192 px per side.',
+    'alt' => 'Use up to 255 characters per language.',
+    'processing_failed' => 'Unable to process or save the image. Try again.',
+    'gallery_changed' => 'Check the selected images and reload the product.',
     'sku' => 'This SKU is already in use.',
     'loss' => 'Confirm the removal of incompatible attributes.',
     'published' => 'This change would leave the published product incomplete or inactive.',
