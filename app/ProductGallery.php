@@ -2,7 +2,10 @@
 
 namespace App;
 
+use App\Models\ProductImage;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\Process;
@@ -71,5 +74,33 @@ class ProductGallery
         }
 
         return $process->isSuccessful() && $process->getOutput() !== '' ? $process->getOutput() : null;
+    }
+
+    private function store(string $bytes, int $index): string
+    {
+        $key = 'products/'.bin2hex(random_bytes(16)).'.webp';
+        $disk = Storage::disk('local');
+        DB::afterRollBack(fn () => $disk->delete($key));
+        if (! $disk->put($key, $bytes)) {
+            throw ValidationException::withMessages(["gallery.$index.file" => __('directory.processing_failed')]);
+        }
+
+        return '/images/'.$key;
+    }
+
+    private function deleteAfterCommit(string $path): void
+    {
+        if (! preg_match('~^/images/products/[a-f0-9]{32}\.webp$~D', $path)) {
+            return;
+        }
+        DB::afterCommit(function () use ($path) {
+            try {
+                if (! ProductImage::where('path', $path)->exists()) {
+                    Storage::disk('local')->delete(substr($path, strlen('/images/')));
+                }
+            } catch (Throwable $error) {
+                report($error);
+            }
+        });
     }
 }
