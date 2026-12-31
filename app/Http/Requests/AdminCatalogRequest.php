@@ -37,7 +37,7 @@ abstract class AdminCatalogRequest extends FormRequest
             throw new HttpResponseException(response()->json(['message' => $message], 422));
         }
 
-        throw new HttpResponseException(to_route($this->route()->getName(), $this->route('language'))
+        throw new HttpResponseException(to_route($this->route()->getName(), $this->route()->parameters())
             ->withErrors(['filters' => $message]));
     }
 }
