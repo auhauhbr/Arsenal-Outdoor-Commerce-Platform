@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3'
-import { ArrowLeft, Pencil, X } from '@lucide/vue'
+import { ArrowLeft, Pencil } from '@lucide/vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useAdmin, type ProductFilters, type Status } from '../../admin'
 import { useAttributes, type Configuration, type Named } from '../../attributes'
 import AdminLayout from '../../components/AdminLayout.vue'
+import ProductImages, { type GalleryItem } from '../../components/admin/ProductImages.vue'
 import ProductAttributeField from '../../components/admin/ProductAttributeField.vue'
 import type { Texts } from '../../directory'
 import { languages, useStoreText, type Locale } from '../../i18n'
@@ -14,7 +15,7 @@ type Field = string | boolean | Texts
 type Entry = {
     id: number, name: Texts, description: Texts, sku: string, slug: string, status: Status,
     category_id: number, brand_id: number, price_cents: number | null, discount: number,
-    display_cents: number | null, images: string[], values: Record<number, Field>,
+    display_cents: number | null, images: (GalleryItem & { id: number })[], values: Record<number, Field>,
 }
 const props = defineProps<{
     entry: Entry | null, readonly: boolean, canEdit: boolean, selection: ProductFilters,
@@ -32,7 +33,7 @@ const form = useForm({
     name: texts(entry?.name), description: texts(entry?.description), sku: entry?.sku ?? '', slug: entry?.slug ?? '',
     brand_id: entry?.brand_id ?? null, category_id: entry?.category_id ?? null,
     dollars: entry?.price_cents == null ? '' : (entry.price_cents / 100).toFixed(2),
-    discount: entry?.discount ?? 0, values: { ...entry?.values } as Record<number, Field>, images: [] as string[],
+    discount: entry?.discount ?? 0, values: { ...entry?.values } as Record<number, Field>, gallery: (entry?.images ?? []).map(image => ({ ...image, alt: texts(image.alt) })) as GalleryItem[],
 })
 const cents = computed(() => form.dollars === '' ? null : Math.round(Number(form.dollars) * 100))
 const finalPrice = computed(() => {
@@ -41,8 +42,6 @@ const finalPrice = computed(() => {
     return Math.floor((cents.value * (100 - form.discount) + 50) / 100)
 })
 const fields = computed(() => props.categories.find(c => c.id === form.category_id)?.specifications ?? [])
-const allImages = computed(() => [...(entry?.images ?? []), ...form.images])
-const available = computed(() => props.images.filter(path => !allImages.value.includes(path)))
 const confirmed = ref(false)
 watch(() => form.category_id, () => { confirmed.value = false })
 const lost = computed(() => {
@@ -66,21 +65,27 @@ function suggest(value: string) {
 function error(key: string) {
     return Object.entries(form.errors).find(([name]) => name === key || name.startsWith(key + '.'))?.[1]
 }
-function addImage(event: Event) {
-    const select = event.target as HTMLSelectElement
-    if (select.value) form.images.push(select.value)
-    select.value = ''
+function clearGalleryErrors() {
+    const keys = Object.keys(form.errors).filter(key => key.startsWith('gallery') || key.startsWith('removed'))
+    if (keys.length) form.clearErrors(...keys as (keyof typeof form.errors)[])
 }
 function submit() {
     if (props.readonly || form.processing || (lost.value.length && !confirmed.value)) return
+    const uploading = form.gallery.some(image => image.file)
+    const values = Object.fromEntries(fields.value.filter(a => form.values[a.id] !== undefined).map(a => [a.id, form.values[a.id]]))
     form.transform(data => ({
+        ...(entry && uploading ? { _method: 'put' } : {}),
+        gallery: data.gallery.map(({ id, path, file, alt }) => ({
+            alt, ...(id ? { id } : file ? { file } : { local: path }),
+        })),
+        removed: entry?.images.filter(old => !data.gallery.some(image => image.id === old.id)).map(old => old.id) ?? [],
         name: data.name, description: data.description, sku: data.sku, ...(!entry ? { slug: data.slug } : {}),
-        category_id: data.category_id, brand_id: data.brand_id, images: data.images,
+        category_id: data.category_id, brand_id: data.brand_id,
         price_cents: cents.value, discount: data.discount,
-        values: Object.fromEntries(fields.value.filter(a => data.values[a.id] !== undefined).map(a => [a.id, data.values[a.id]])),
+        values: uploading ? JSON.stringify(values) : values,
         discard: lost.value.map(a => a.id),
     }))
-    form.submit(entry ? 'put' : 'post', productsUrl(props.selection, entry ? '/' + entry.id : ''), {
+    form.submit(entry && !uploading ? 'put' : 'post', productsUrl(props.selection, entry ? '/' + entry.id : ''), {
         onError: errors => {
             tab.value = locales.find(code => errors['name.' + code] || errors['description.' + code]) ?? tab.value
         },
@@ -99,7 +104,7 @@ function beforeHistory(event: NavigateEvent) {
 }
 const stop = router.on('before', event => {
     const { method, url } = event.detail.visit
-    if (!form.isDirty || method === 'put' || (method === 'post' && url.pathname.endsWith('/products'))) return
+    if (!form.isDirty || method === 'put' || (method === 'post' && url.pathname === productsUrl({}, entry ? '/' + entry.id : ''))) return
     return window.confirm(t('leaveProduct'))
 })
 onMounted(() => {
@@ -213,26 +218,9 @@ onBeforeUnmount(() => {
                                 </div>
                             </div>
                         </section>
-                        <section class="sheet">
-                            <h2>{{ t('productImages') }}</h2>
-                            <div class="stack padded">
-                                <label v-if="!readonly && available.length">{{ t('addImage') }}
-                                    <select name="image" @change="addImage">
-                                        <option value="">{{ t('choose') }}</option>
-                                        <option v-for="path in available" :key="path" :value="path">{{ path.split('/').pop() }}</option>
-                                    </select>
-                                </label>
-                                <div class="gallery">
-                                    <div v-for="path in allImages" :key="path">
-                                        <img :src="path" :alt="path.split('/').pop()" width="90" height="90">
-                                        <button v-if="form.images.includes(path)" type="button" :aria-label="t('undoImage')"
-                                            @click="form.images.splice(form.images.indexOf(path), 1)"><X :size="16" /></button>
-                                    </div>
-                                </div>
-                                <span v-if="error('images')" class="blocked">{{ error('images') }}</span>
-                                <span v-if="!allImages.length" class="attention">{{ t('issue_image') }}</span>
-                            </div>
-                        </section>
+                        <ProductImages v-model="form.gallery" :options="images" :readonly="readonly" :published="entry?.status === 'published'"
+                            :errors="form.errors" :processing="form.processing" :progress="form.progress?.percentage"
+                            @change="clearGalleryErrors" />
                     </div>
                 </div>
                 <p v-if="form.hasErrors" role="alert" class="feedback blocked">{{ Object.values(form.errors)[0] }}</p>
@@ -252,11 +240,6 @@ onBeforeUnmount(() => {
 .directory .line { align-items: start; }
 .directory .loss { color: var(--attention); }
 .loss input { flex: none; }
-.gallery { display: flex; flex-wrap: wrap; gap: 10px; }
-.gallery:empty { display: none; }
-.gallery div { position: relative; }
-.gallery img { background: var(--photo); object-fit: contain; padding: 5px; }
-.gallery button { position: absolute; top: 0; right: 0; background: var(--header); color: var(--action); padding: 5px; }
 select:disabled { opacity: 1; color: var(--secondary); }
 h1 { overflow-wrap: anywhere; }
 @media (max-width: 1050px) {
