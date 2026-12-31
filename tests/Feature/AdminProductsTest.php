@@ -7,12 +7,13 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 it('restricts the product list to active staff', function () {
     $url = '/es/admin/products';
+    $this->post($url)->assertRedirect('/es/admin/login');
     $this->get($url)->assertRedirect('/es/admin/login');
     $editor = User::factory()->create(['admin_role' => AdminRole::Editor, 'active' => false]);
     $this->actingAs($editor, 'admin')->get($url)->assertRedirect('/es/admin/login');
     $editor->active = true;
     $this->actingAs($editor, 'admin')->get($url)->assertInertia(fn (Assert $page) => $page->component('Admin/Products'));
-    $this->post($url)->assertMethodNotAllowed();
+    $this->post($url)->assertSessionHasErrors(['sku', 'slug']);
 });
 
 it('combines translated search and directory filters using the rounded promotional price', function () {

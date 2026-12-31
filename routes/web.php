@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AdminHomeController;
 use App\Http\Controllers\Admin\AttributeController;
 use App\Http\Controllers\Admin\CatalogDirectoryController;
 use App\Http\Controllers\Admin\CatalogHealthController;
+use App\Http\Controllers\Admin\ProductEntryController;
 use App\Http\Controllers\Admin\ProductIndexController;
 use App\Http\Controllers\Admin\SessionController;
 use App\Http\Controllers\CatalogController;
@@ -33,7 +34,15 @@ Route::prefix('{language}')->middleware(SetLocale::class)->group(function () {
 
         Route::middleware(AdminAccess::class)->group(function () {
             Route::get('/', AdminHomeController::class)->name('home');
-            Route::get('products', ProductIndexController::class)->name('products.index');
+            Route::prefix('products')->name('products.')->controller(ProductEntryController::class)
+                ->where(['product' => '[1-9][0-9]{0,17}'])->group(function () {
+                    Route::get('/', ProductIndexController::class)->name('index');
+                    Route::get('create', 'form')->name('create');
+                    Route::post('/', 'save')->name('store');
+                    Route::get('{product}', 'form')->name('show');
+                    Route::get('{product}/edit', 'form')->middleware('can:edit-product,product')->name('edit');
+                    Route::put('{product}', 'save')->name('update');
+                });
             Route::get('catalog-health', CatalogHealthController::class)->name('catalog-health');
             Route::prefix('attributes')->name('attributes.')->controller(AttributeController::class)
                 ->where(['attribute' => '[1-9][0-9]{0,17}', 'option' => '[1-9][0-9]{0,17}'])->group(function () {
