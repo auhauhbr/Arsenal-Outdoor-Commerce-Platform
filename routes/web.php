@@ -15,6 +15,8 @@ use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\Storefront;
 use Illuminate\Support\Facades\Route;
 
+Route::get('images/products/{filename}', [ProductController::class, 'image'])
+    ->where('filename', '[a-f0-9]{32}\.webp')->name('products.image');
 Route::get('/', [HomeController::class, 'redirect']);
 Route::pattern('language', implode('|', array_keys(SetLocale::LOCALES)));
 
