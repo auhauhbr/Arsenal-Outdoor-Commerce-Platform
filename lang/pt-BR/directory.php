@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'sku' => 'Este SKU já está em uso.',
+    'loss' => 'Confirme a remoção dos atributos incompatíveis.',
+    'published' => 'Esta alteração deixaria o produto publicado incompleto ou inativo.',
+    'discount' => 'Informe o preço antes de aplicar um desconto.',
     'invalid_parent' => 'Escolha uma categoria superior fora deste ramo.',
     'changed' => 'O impacto mudou. Revise os dados e confirme novamente.',
     'dependencies' => 'Remova os vínculos antes de excluir este registro.',

@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'sku' => 'This SKU is already in use.',
+    'loss' => 'Confirm the removal of incompatible attributes.',
+    'published' => 'This change would leave the published product incomplete or inactive.',
+    'discount' => 'Enter a price before applying a discount.',
     'invalid_parent' => 'Choose a valid parent outside this category’s branch.',
     'changed' => 'The impact changed. Review the new totals and confirm again.',
     'dependencies' => 'Remove the dependencies before deleting this record.',
