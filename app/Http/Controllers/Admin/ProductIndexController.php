@@ -56,9 +56,11 @@ class ProductIndexController extends Controller
         return Inertia::render('Admin/Products', [
             'staff' => $request->user()->staffIdentity(),
             'selection' => (object) $filters,
+            'notice' => session('notice'),
             'products' => [
                 'current' => $page->currentPage(), 'last' => $page->lastPage(), 'total' => $page->total(),
                 'items' => $page->getCollection()->map(fn (Product $product) => [
+                    'canEdit' => $request->user()->can('edit-product', $product),
                     'id' => $product->id, 'sku' => $product->sku, 'name' => $product->label,
                     'image' => $product->images->first()?->path, 'brand' => $product->brand->name,
                     'category' => $product->category->name[$locale] ?? $product->category->name['en'] ?? '—',

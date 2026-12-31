@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3'
-import { ChevronDown, ClipboardCheck, ExternalLink, ImageOff } from '@lucide/vue'
+import { ChevronDown, ClipboardCheck, ExternalLink, Eye, ImageOff, Pencil } from '@lucide/vue'
 import { ref } from 'vue'
-import { useAdmin, type Diagnosis, type ListedProduct, type ProductRow } from '../../admin'
+import { useAdmin, type Diagnosis, type ListedProduct, type ProductFilters, type ProductRow } from '../../admin'
 import { languages, useStoreText } from '../../i18n'
 
-const props = defineProps<{ items: (ProductRow | ListedProduct | Diagnosis)[], listing?: boolean, diagnostic?: boolean, selected?: string }>()
+const props = defineProps<{ items: (ProductRow | ListedProduct | Diagnosis)[], listing?: boolean, selection?: ProductFilters, diagnostic?: boolean, selected?: string }>()
 const { t, price } = useStoreText()
-const { date, store, healthUrl } = useAdmin()
+const { date, store, healthUrl, productsUrl } = useAdmin()
 const expanded = ref(Number(props.selected))
 </script>
 
@@ -57,6 +57,12 @@ const expanded = ref(Number(props.selected))
                             </template>
                             <td v-else><time v-if="item.updated" :datetime="item.updated">{{ date.format(new Date(item.updated)) }}</time><span v-else>—</span></td>
                             <td><div class="record-actions">
+                                <template v-if="'canEdit' in item">
+                                    <Link class="icon" :href="productsUrl(selection, '/' + item.id)" :title="t('viewEntry')"
+                                        :aria-label="t('viewEntry') + ' · ' + item.sku"><Eye :size="18" /></Link>
+                                    <Link v-if="item.canEdit" class="icon" :href="productsUrl(selection, '/' + item.id + '/edit')"
+                                        :title="t('edit')" :aria-label="t('edit') + ' · ' + item.sku"><Pencil :size="18" /></Link>
+                                </template>
                                 <a v-if="'publicSlug' in item && item.publicSlug" class="icon" :title="t('viewStore')"
                                     :aria-label="t('viewStore') + ' · ' + item.sku" target="_blank" rel="noopener noreferrer"
                                     :href="store + '/products/' + encodeURIComponent(item.publicSlug)"><ExternalLink :size="18" /></a>
@@ -123,6 +129,7 @@ tbody tr:hover, .active { background: var(--hover); }
     .product-title small { display: block; color: var(--secondary); font-weight: normal; margin-top: 4px; }
 }
 @media (max-width: 1000px) {
+    .listing .record-actions { display: grid; grid-template-columns: repeat(2, 34px); }
     th:last-child, td:last-child:not([colspan]) { position: sticky; right: 0; background: var(--surface); border-left: var(--line); padding: 6px; }
     thead th:last-child { background: var(--header); }
     .findings td > div { max-width: min(100vw - 80px, 380px); }

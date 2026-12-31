@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
-import { Search } from '@lucide/vue'
+import { Plus, Search } from '@lucide/vue'
 import { onMounted, ref, useTemplateRef } from 'vue'
 import { statuses, useAdmin, type Groups, type ListedProduct, type ProductFilters } from '../../admin'
 import AdminLayout from '../../components/AdminLayout.vue'
@@ -9,7 +9,7 @@ import ProductTable from '../../components/admin/ProductTable.vue'
 import { useStoreText } from '../../i18n'
 
 const props = defineProps<Groups & {
-    selection: ProductFilters,
+    selection: ProductFilters, notice?: string,
     products: { items: ListedProduct[], current: number, total: number, last: number },
 }>()
 const { t } = useStoreText()
@@ -46,7 +46,11 @@ function pageUrl(value: number) {
     <Head :title="t('products') + ' — Arsenal'" />
     <AdminLayout>
         <div class="report directory">
-            <h1>{{ t('products') }}</h1>
+            <div class="directory-head">
+                <h1>{{ t('products') }}</h1>
+                <Link class="primary" :href="productsUrl(selection, '/create')"><Plus :size="18" />{{ t('newProduct') }}</Link>
+            </div>
+            <p v-if="notice" class="feedback ready" role="status">{{ notice }}</p>
             <section class="sheet">
                 <h2>{{ t('filters') }}</h2>
                 <p v-if="page.props.errors.filters" role="alert" class="feedback blocked">{{ page.props.errors.filters }}</p>
@@ -96,7 +100,7 @@ function pageUrl(value: number) {
                     </div>
                 </form>
                 <div ref="results" class="results" role="status" tabindex="-1">{{ t('results') }} · {{ number.format(products.total) }}</div>
-                <ProductTable v-if="products.items.length" :items="products.items" listing />
+                <ProductTable v-if="products.items.length" :items="products.items" :selection="selection" listing />
                 <p v-else class="message">{{ t('noMatches') }}</p>
                 <Pagination :current="products.current" :last="products.last" :page-url="pageUrl" />
             </section>
