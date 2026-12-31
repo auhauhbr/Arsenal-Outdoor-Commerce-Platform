@@ -18,7 +18,7 @@ export type ProductRow = {
     status: Status, updated: string | null,
 }
 export type ListedProduct = ProductRow & {
-    publicSlug: string | null, cents: number | null, amount: number | null, saving: number,
+    canEdit: boolean, publicSlug: string | null, cents: number | null, amount: number | null, saving: number,
 }
 export type ProductFilters = Pick<Selection, 'q' | 'category' | 'brand' | 'status' | 'page'> & {
     min?: string, max?: string, sale?: string, sort?: string, perPage?: string,
@@ -43,6 +43,6 @@ export function useAdmin() {
         return store.value + '/admin/' + path + (params.size ? '?' + params : '')
     }
     const healthUrl = (filters: Selection = {}) => catalogUrl('catalog-health', filters)
-    const productsUrl = (filters: ProductFilters = {}) => catalogUrl('products', filters)
+    const productsUrl = (filters: ProductFilters = {}, path = '') => catalogUrl('products' + path, filters)
     return { store, date, number, healthUrl, productsUrl }
 }
